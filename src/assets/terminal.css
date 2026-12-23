@@ -1,0 +1,63 @@
+.terminal {
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: #0d1117;
+  color: #e6edf3;
+  font-family: ui-monospace, SFMono-Regular, Menlo, SauceCodePro, Monaco, Consolas, monospace;
+  font-size: 14px;
+  line-height: 1.45;
+  cursor: text;
+  overflow-y: auto;
+}
+
+.terminal-output {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.terminal-line {
+  min-height: 1.45em;
+}
+
+.terminal-line--command {
+  color: #e6edf3;
+}
+
+.terminal-line--stdout {
+  color: #c9d1d9;
+}
+
+.terminal-line--stderr {
+  color: #ff7b72;
+}
+
+.terminal-line--system {
+  color: #8b949e;
+  font-style: italic;
+}
+
+.terminal-prompt {
+  color: #7ee787;
+  user-select: none;
+}
+
+.terminal-input-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.terminal-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: inherit;
+  font: inherit;
+  caret-color: #7ee787;
+}
+
+.terminal-input::placeholder {
+  color: #484f58;
+}

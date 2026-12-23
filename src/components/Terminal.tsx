@@ -1,40 +1,34 @@
-import { useState } from 'react'
-import type { SubmitEvent } from 'react'
+import { useRef } from 'react'
+import type { Principal } from '../lib/terminal/types'
+import type { AccessPolicy } from '../lib/terminal/policy'
+import type { CommandRegistry } from '../lib/terminal/registry'
+import { TerminalProvider } from './TerminalProvider'
+import { OutputView } from './OutputView'
+import { InputLine } from './InputLine'
+import '../assets/terminal.css'
 
-function SimulationTerminal() {
-  const prompt = '$ '
-  const [command, setCommand] = useState('')
-  const [history, setHistory] = useState<string[]>([])
+type TerminalProps = {
+  registry?: CommandRegistry
+  principal?: Principal
+  policy?: AccessPolicy
+}
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault() // 不让表单提交后刷新整个页面
-
-    const text = command.trim()
-    if (!text) return
-
-    setHistory((previous) => [...previous, text])
-    setCommand('')
-  }
-
+export function Terminal({ registry, principal, policy }: TerminalProps) {
   return (
-    <div>
-      <div id="output-area">
-        {history.map((line, index) => (
-          <div key={index}>{prompt}{line}</div>
-        ))}
-      </div>
-
-      <form id="input-form" onSubmit={handleSubmit}>
-        <input
-          id="input-area"
-          type="text"
-          placeholder="Enter command..."
-          value={command}
-          onChange={(event) => setCommand(event.target.value)}
-        />
-      </form>
-    </div>
+    <TerminalProvider registry={registry} principal={principal} policy={policy}>
+      <TerminalShell />
+    </TerminalProvider>
   )
 }
 
-export { SimulationTerminal as Terminal }
+function TerminalShell() {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+
+  return (
+    <div ref={rootRef} className="terminal" onClick={() => inputRef.current?.focus()}>
+      <OutputView scrollRef={rootRef} />
+      <InputLine inputRef={inputRef} />
+    </div>
+  )
+}
