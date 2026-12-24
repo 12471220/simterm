@@ -26,7 +26,7 @@ function TerminalShell() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   return (
-    <div ref={rootRef} className="terminal" onClick={() => inputRef.current?.focus()}>
+    <div ref={rootRef} className="terminal" onDoubleClick={() => inputRef.current?.focus()}>
       <OutputView scrollRef={rootRef} />
       <InputLine inputRef={inputRef} />
     </div>
