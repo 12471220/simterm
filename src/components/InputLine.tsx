@@ -29,9 +29,12 @@ export function InputLine({ inputRef }: InputLineProps) {
     if (event.ctrlKey && event.key.toLowerCase() === 'c') {
       event.preventDefault()
       if (running) cancel()
-      if (value.trim()) {
-        dispatch({ type: 'appendLine', kind: 'command', text: `${value}^C` })
-      }
+      const text = value.trim()
+      dispatch({
+        type: 'appendLine',
+        kind: 'command',
+        text: `${text}^C`
+      })
       setValue('')
     }
   }
