@@ -20,10 +20,13 @@ export function TerminalProvider({
   principal = anonymousPrincipal,
   policy = allowAllPolicy,
 }: TerminalProviderProps) {
+  // dispatch: input action to terminalReducer
+  // terminalReducer: accept dispatch's action, hold state
   const [state, dispatch] = useReducer(terminalReducer, initialTerminalState)
   const [fallbackRegistry] = useState(createRegistry)
   const registry = externalRegistry ?? fallbackRegistry
 
+  // 使用useMemo管理value
   const value = useMemo(
     () => ({ state, dispatch, registry, principal, policy }),
     [state, registry, principal, policy],

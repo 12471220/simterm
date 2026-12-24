@@ -64,6 +64,7 @@ function writeChunk(state: TerminalState, kind: OutputKind, chunk: string): Term
 
 export function terminalReducer(state: TerminalState, action: TerminalAction): TerminalState {
   switch (action.type) {
+    // add a new line structure, nextId +1
     case 'appendLine':
       return {
         ...state,
