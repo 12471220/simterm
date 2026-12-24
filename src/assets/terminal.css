@@ -49,6 +49,7 @@
 }
 
 .terminal-input {
+  min-width: 0;
   flex: 1;
   background: transparent;
   border: none;
@@ -60,4 +61,8 @@
 
 .terminal-input::placeholder {
   color: #484f58;
+}
+
+.terminal-input[type="password"] {
+  color: transparent;
 }

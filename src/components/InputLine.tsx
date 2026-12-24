@@ -9,7 +9,7 @@ type InputLineProps = {
 
 export function InputLine({ inputRef }: InputLineProps) {
   const [value, setValue] = useState('')
-  const { dispatch } = useTerminal()
+  const { dispatch, principal } = useTerminal()
   const { run, cancel, running } = useCommandRunner()
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -41,9 +41,10 @@ export function InputLine({ inputRef }: InputLineProps) {
 
   return (
     <form className="terminal-input-form" onSubmit={handleSubmit}>
-      <span className="terminal-prompt">$</span>
+      <span className="terminal-prompt">{principal.id}@simterm:~$</span>
       <input
         ref={inputRef}
+        autoFocus
         className="terminal-input"
         type="text"
         autoComplete="off"

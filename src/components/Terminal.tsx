@@ -1,4 +1,5 @@
-import { useRef } from 'react'
+import { Login } from './Login'
+import { useRef, useState } from 'react'
 import type { Principal } from '../lib/terminal/types'
 import type { AccessPolicy } from '../lib/terminal/policy'
 import type { CommandRegistry } from '../lib/terminal/registry'
@@ -14,8 +15,12 @@ type TerminalProps = {
 }
 
 export function Terminal({ registry, principal, policy }: TerminalProps) {
+  const [session, setSession] = useState<Principal>()
+  const currentUser = principal ?? session
+  if (!currentUser) return <Login onLogin={setSession} />
+
   return (
-    <TerminalProvider registry={registry} principal={principal} policy={policy}>
+    <TerminalProvider registry={registry} principal={currentUser} policy={policy}>
       <TerminalShell />
     </TerminalProvider>
   )
