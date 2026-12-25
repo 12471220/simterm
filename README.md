@@ -1,5 +1,7 @@
 # SimTerm 前端
 
+[English Version](README.en.md)
+
 SimTerm 是用 React、TypeScript 和 Vite 开发的浏览器模拟终端。它提供 Unix 风格的登录提示、内置命令和服务器文件管理。命令由前端注册和执行，`ls` 和 `rm` 操作的是 SimTerm 服务器上的上传文件。
 
 ## 快速启动

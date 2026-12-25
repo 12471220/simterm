@@ -1,0 +1,89 @@
+# SimTerm Frontend
+
+[简体中文](README.md)
+
+SimTerm is a browser-based terminal simulator built with React, TypeScript, and Vite. It offers a Unix-style login prompt, built-in commands, and server-side file management. The frontend registers and runs commands. `ls` and `rm` operate on files uploaded to the SimTerm server.
+
+## Quick start
+
+This project uses pnpm. We recommend Node.js 24 and pnpm 12 for local development. The examples assume that the frontend (`simterm/`) and FastAPI backend (`simterm_backend/`) share a parent directory.
+
+**To connect to the backend**, open a terminal in `simterm_backend/` and start the server.
+
+```sh
+uv sync --locked
+uv run dev
+```
+
+Open another terminal in `simterm/`, install the dependencies, and start the frontend.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5173). To try the interface without a backend, follow the static demo instructions below.
+
+### Login and sessions
+
+- **Guest access** — Press Enter at the username prompt. When you see `Log in as guest? [Y/n]`, press Enter again or type `y` to confirm. Type `n` to return to the username prompt. Guests must log in again after refreshing the page.
+- **Account login** — Enter your username and password. To create your first account, run `uv run python -m app.create_user alice --role uploader` in the backend directory and follow the prompts to set a password.
+- **Session recovery** — The frontend calls `GET /api/me` to retrieve your identity. The browser automatically sends the HttpOnly cookie. Account sessions last 7 days from login. `logout` revokes the current session and signals other same-origin tabs to log out in browsers that support BroadcastChannel.
+
+### Commands
+
+| Command | Action |
+| --- | --- |
+| `help` | Show built-in commands and their usage |
+| `whoami` | Show the username and roles, e.g. `alice, [uploader]`. If there are no roles, show only the username |
+| `echo hello world` | Print arguments one word at a time |
+| `clear` | Clear terminal output |
+| `upload` | Open the local file picker to select one or more files. Cancel to skip the upload |
+| `ls` | List all undeleted files in descending ID order, including size in bytes, uploader, UTC timestamp, and original filename |
+| `rm "notes 1.txt"` | Delete one file by matching its original filename exactly |
+| `rm --id 17` | Delete a file by the ID shown by `ls`. Use this when multiple files share a name |
+| `logout` | Log out and return to the login prompt |
+
+Press `Ctrl+C` to interrupt a running command. Double-click the terminal to focus the input field again.
+
+**Deletion takes effect immediately.** Multiple uploads can share a filename. `rm` deletes the file contents from the server. The database retains an audit record that cannot restore the file.
+
+| Role | List files | Upload | Delete |
+| --- | --- | --- | --- |
+| `guest`, `user` | All | No | None |
+| `uploader` | All | Yes | Own uploads only |
+| `admin` | All | Yes | Any file |
+
+The default limits are 20 files and 100 MiB total per batch. Configure upload limits and the storage directory in the backend’s `.env`. Guest sessions do not persist. The file listing endpoint allows anonymous access to metadata.
+
+## API and static demo
+
+[.env](.env) defines the defaults. Put local overrides in `.env.local` and restart Vite after saving. Builds use the configuration in effect at build time.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | `/api` | API prefix for Axios requests |
+| `API_PROXY_TARGET` | `http://127.0.0.1:8000` | Backend to which Vite proxies requests when the API prefix is relative |
+| `VITE_USE_MOCK` | `false` | Set to `true` to enable the static JSON adapter |
+| `VITE_MOCK_BASE_URL` | `/mock` | Base URL for static JSON files. Can point to a separate static server |
+
+To run the frontend on its own, add this line to `.env.local`.
+
+```dotenv
+VITE_USE_MOCK=true
+```
+
+The static demo reads JSON from [mock/](mock/). Account login returns `demo, [user]`, guest login returns `guest, [guest]`, and `ls` shows an empty list by default. Demo mode does not persist sessions, upload files, or delete files. To reconnect to the backend, set the flag back to `false` and restart Vite.
+
+If the backend runs on port 8001, set `API_PROXY_TARGET=http://127.0.0.1:8001` in `.env.local`. If Vite changes ports, add the actual browser origin to the backend’s `SIMTERM_CORS_ORIGINS`. When deploying `dist/`, configure the web server to forward `/api` to FastAPI or set `VITE_API_BASE_URL` to the full API URL before building.
+
+## Testing and building
+
+| Command | Purpose |
+| --- | --- |
+| `node --test tests/*.test.ts` | Run automated tests for login state, logout, and file commands |
+| `pnpm lint` | Run ESLint across the project |
+| `pnpm build` | Run TypeScript checks and build into `dist/` |
+| `pnpm preview` | Preview the latest build locally |
+
+`pnpm test` currently runs the experimental script in `src/_test/_test.tsx`. Project tests live in [tests/](tests/). See [AGENTS.md](AGENTS.md) for development conventions and instructions for adding commands.
