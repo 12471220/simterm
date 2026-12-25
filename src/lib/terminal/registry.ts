@@ -1,5 +1,5 @@
 import type { Command } from './types'
-import { builtinCommands } from './builtin'
+import { builtinCommands } from './builtin.ts'
 
 export class CommandRegistry {
   private readonly commands = new Map<string, Command>()

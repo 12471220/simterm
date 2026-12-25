@@ -1,16 +1,7 @@
-import type { AccessPolicy } from './policy'
-import type { CommandRegistry } from './registry'
-import type { Principal, TerminalIO } from './types'
-import { parseCommand } from './parser'
+import type { CommandContext, TerminalIO } from './types'
+import { parseCommand } from './parser.ts'
 
-export type ExecuteOptions = {
-  raw: string
-  registry: CommandRegistry
-  io: TerminalIO
-  signal: AbortSignal
-  policy: AccessPolicy
-  principal: Principal
-}
+export type ExecuteOptions = Omit<CommandContext, 'args'>
 
 export async function executeCommand(options: ExecuteOptions): Promise<void> {
   const { raw, registry, io, signal, policy, principal } = options
@@ -43,13 +34,9 @@ export async function executeCommand(options: ExecuteOptions): Promise<void> {
 
   try {
     await command.execute({
+      ...options,
       args: parsed.args,
-      raw,
       io: guardedIO,
-      signal,
-      principal,
-      registry,
-      policy,
     })
   } catch (error) {
     if (signal.aborted) return

@@ -4,7 +4,7 @@ import type { TerminalIO } from '../lib/terminal/types'
 import { useTerminal } from './useTerminal'
 
 export function useCommandRunner() {
-  const { state, dispatch, registry, principal, policy } = useTerminal()
+  const { state, dispatch, registry, principal, session, policy } = useTerminal()
   const abortRef = useRef<AbortController | null>(null)
   const running = state.status === 'running'
 
@@ -35,6 +35,7 @@ export function useCommandRunner() {
           signal: controller.signal,
           policy,
           principal,
+          session,
         })
       } finally {
         if (abortRef.current === controller) {
@@ -44,7 +45,7 @@ export function useCommandRunner() {
         }
       }
     },
-    [dispatch, registry, policy, principal],
+    [dispatch, registry, policy, principal, session],
   )
 
   const cancel = useCallback(() => {

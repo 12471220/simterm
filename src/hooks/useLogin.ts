@@ -1,5 +1,5 @@
 import { useReducer } from 'react'
-import { login } from '../lib/login'
+import { api } from '@/api'
 import { initialLoginState, loginReducer } from '../lib/loginReducer'
 import type { Principal } from '../lib/terminal/types'
 
@@ -13,22 +13,20 @@ export function useLogin(onLogin: (principal: Principal) => void) {
       return
     }
 
-    if (state.step === 'guest') {
-      const answer = value.trim().toLowerCase()
-      if (answer && answer !== 'y') {
-        dispatch({ type: 'cancelGuest' })
-        return
-      }
-      dispatch({ type: 'confirmGuest' })
-    } else {
-      dispatch({ type: 'submitPassword' })
-    }
-
     let principal: Principal | null
     try {
-      principal = await login(
-        state.step === 'password' ? { username: state.username, password: value } : undefined,
-      )
+      if (state.step === 'guest') {
+        const answer = value.trim().toLowerCase()
+        if (answer && answer !== 'y') {
+          dispatch({ type: 'cancelGuest' })
+          return
+        }
+        dispatch({ type: 'confirmGuest' })
+        principal = await api.loginGuest()
+      } else {
+        dispatch({ type: 'submitPassword' })
+        principal = await api.login({ username: state.username, password: value })
+      }
     } catch {
       dispatch({ type: 'loginFailed', error: 'Login unavailable. Try again.' })
       return

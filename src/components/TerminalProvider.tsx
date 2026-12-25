@@ -1,6 +1,6 @@
 import { useMemo, useReducer, useState } from 'react'
 import type { PropsWithChildren } from 'react'
-import type { Principal } from '../lib/terminal/types'
+import type { Principal, SessionActions } from '../lib/terminal/types'
 import type { AccessPolicy } from '../lib/terminal/policy'
 import { allowAllPolicy, anonymousPrincipal } from '../lib/terminal/policy'
 import { createRegistry } from '../lib/terminal/registry'
@@ -11,6 +11,7 @@ import { initialTerminalState, terminalReducer } from '../lib/terminal/terminalR
 type TerminalProviderProps = PropsWithChildren<{
   registry?: CommandRegistry
   principal?: Principal
+  session?: SessionActions
   policy?: AccessPolicy
 }>
 
@@ -18,6 +19,7 @@ export function TerminalProvider({
   children,
   registry: externalRegistry,
   principal = anonymousPrincipal,
+  session,
   policy = allowAllPolicy,
 }: TerminalProviderProps) {
   // dispatch: input action to terminalReducer
@@ -28,8 +30,8 @@ export function TerminalProvider({
 
   // 使用useMemo管理value
   const value = useMemo(
-    () => ({ state, dispatch, registry, principal, policy }),
-    [state, registry, principal, policy],
+    () => ({ state, dispatch, registry, principal, session, policy }),
+    [state, registry, principal, session, policy],
   )
 
   return <TerminalContext.Provider value={value}>{children}</TerminalContext.Provider>

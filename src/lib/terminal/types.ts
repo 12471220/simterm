@@ -25,6 +25,10 @@ export type Principal = {
   roles: string[]
 }
 
+export type SessionActions = {
+  logout(): Promise<void>
+}
+
 /** Everything a command needs at execution time. */
 export type CommandContext = {
   /** Parsed arguments after the command name. */
@@ -37,6 +41,8 @@ export type CommandContext = {
   signal: AbortSignal
   /** Current user, forwarded to the access policy. */
   principal: Principal
+  /** A terminal with an externally supplied principal may have no managed session. */
+  session?: SessionActions
   /** Registry of all commands, e.g. for commands like `help`. */
   registry: CommandRegistry
   /** Access policy for filtering what the current user may see or run. */

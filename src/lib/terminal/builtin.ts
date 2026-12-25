@@ -69,4 +69,20 @@ const whoami: Command = {
   },
 }
 
-export const builtinCommands: Command[] = [help, clear, echo, whoami]
+const logout: Command = {
+  name: 'logout',
+  description: 'End the current session',
+  async execute({ session, io }) {
+    if (!session) {
+      io.write('logout: No active session.', 'stderr')
+      return
+    }
+    try {
+      await session.logout()
+    } catch {
+      io.write('logout: Could not end session. Try again.', 'stderr')
+    }
+  },
+}
+
+export const builtinCommands: Command[] = [help, clear, echo, whoami, logout]

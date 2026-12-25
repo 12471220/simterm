@@ -1,6 +1,7 @@
 import { Login } from './Login'
-import { useRef, useState } from 'react'
-import type { Principal } from '../lib/terminal/types'
+import { useRef } from 'react'
+import { useSession } from '../hooks/useSession'
+import type { Principal, SessionActions } from '../lib/terminal/types'
 import type { AccessPolicy } from '../lib/terminal/policy'
 import type { CommandRegistry } from '../lib/terminal/registry'
 import { TerminalProvider } from './TerminalProvider'
@@ -11,16 +12,32 @@ import '../assets/terminal.css'
 type TerminalProps = {
   registry?: CommandRegistry
   principal?: Principal
+  session?: SessionActions
   policy?: AccessPolicy
 }
 
-export function Terminal({ registry, principal, policy }: TerminalProps) {
-  const [session, setSession] = useState<Principal>()
-  const currentUser = principal ?? session
-  if (!currentUser) return <Login onLogin={setSession} />
+export function Terminal(props: TerminalProps) {
+  if (props.principal) {
+    return (
+      <TerminalProvider {...props}>
+        <TerminalShell />
+      </TerminalProvider>
+    )
+  }
+  return <SessionTerminal {...props} />
+}
+
+function SessionTerminal({ registry, policy }: TerminalProps) {
+  const { principal, session, signIn } = useSession()
+  if (principal === undefined) {
+    return <div className="terminal" role="status">Checking session...</div>
+  }
+  // not login
+  if (principal === null)
+    return <Login onLogin={signIn} />
 
   return (
-    <TerminalProvider registry={registry} principal={currentUser} policy={policy}>
+    <TerminalProvider registry={registry} principal={principal} session={session} policy={policy}>
       <TerminalShell />
     </TerminalProvider>
   )

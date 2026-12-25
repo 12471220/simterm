@@ -23,7 +23,10 @@ export function Login({ onLogin }: { onLogin: (principal: Principal) => void }) 
 
   return (
     <div className="terminal" onClick={() => input.current?.focus()}>
-      <div className="terminal-line--system">Welcome to sc's site!</div>
+      <div className="terminal-line--system">
+        Hi there, welcome!<br/>
+        No account? press enter to login as a guest!
+      </div>
       {step === 'username' && prompt.error && (
         <div role="alert" className="terminal-line--stderr">{prompt.error}</div>
       )}
