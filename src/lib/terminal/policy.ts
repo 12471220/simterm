@@ -10,6 +10,13 @@ export const allowAllPolicy: AccessPolicy = {
   canSee: () => true,
 }
 
+export const rolePolicy: AccessPolicy = {
+  canSee: () => true,
+  canExecute({ roles }, { permissions }) {
+    return !permissions?.length || permissions.some((role) => roles.includes(role))
+  },
+}
+
 export const anonymousPrincipal: Principal = {
   id: 'anonymous',
   roles: [],

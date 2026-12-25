@@ -1,4 +1,5 @@
 import type { Command } from './types'
+import { fileCommands } from './fileCommands.ts'
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
@@ -85,4 +86,4 @@ const logout: Command = {
   },
 }
 
-export const builtinCommands: Command[] = [help, clear, echo, whoami, logout]
+export const builtinCommands: Command[] = [help, clear, echo, whoami, ...fileCommands, logout]

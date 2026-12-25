@@ -2,7 +2,7 @@ import { useMemo, useReducer, useState } from 'react'
 import type { PropsWithChildren } from 'react'
 import type { Principal, SessionActions } from '../lib/terminal/types'
 import type { AccessPolicy } from '../lib/terminal/policy'
-import { allowAllPolicy, anonymousPrincipal } from '../lib/terminal/policy'
+import { anonymousPrincipal, rolePolicy } from '../lib/terminal/policy'
 import { createRegistry } from '../lib/terminal/registry'
 import type { CommandRegistry } from '../lib/terminal/registry'
 import { TerminalContext } from '../hooks/terminalContext'
@@ -20,7 +20,7 @@ export function TerminalProvider({
   registry: externalRegistry,
   principal = anonymousPrincipal,
   session,
-  policy = allowAllPolicy,
+  policy = rolePolicy,
 }: TerminalProviderProps) {
   // dispatch: input action to terminalReducer
   // terminalReducer: accept dispatch's action, hold state

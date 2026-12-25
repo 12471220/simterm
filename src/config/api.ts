@@ -6,6 +6,7 @@ export const endpoints = {
   guestLogin: '/login/guest',
   me: '/me',
   logout: '/logout',
+  files: '/files',
 }
 
 export const httpConfig: CreateAxiosDefaults = {
@@ -21,5 +22,6 @@ if (import.meta.env.VITE_USE_MOCK === 'true') {
     [`POST ${endpoints.guestLogin}`]: 'guest.json',
     [`GET ${endpoints.me}`]: 'session.json',
     [`POST ${endpoints.logout}`]: 'session.json',
+    [`GET ${endpoints.files}`]: 'files.json',
   })
 }

@@ -1,75 +1,87 @@
-# React + TypeScript + Vite
+# SimTerm 前端
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+SimTerm 是用 React、TypeScript 和 Vite 开发的浏览器模拟终端。它提供 Unix 风格的登录提示、内置命令和服务器文件管理。命令由前端注册和执行，`ls` 和 `rm` 操作的是 SimTerm 服务器上的上传文件。
 
-Currently, two official plugins are available:
+## 快速启动
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+本项目使用 pnpm。本地开发推荐 Node.js 24 和 pnpm 12。以下示例假设前端 `simterm/` 和 FastAPI 后端 `simterm_backend/` 位于同一父目录。
 
-## React Compiler
+**连接真实后端**时，在 `simterm_backend/` 打开一个终端，启动服务。
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+uv sync --locked
+uv run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+在 `simterm/` 打开另一个终端，安装依赖并启动前端。
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
 ```
+
+打开 Vite 输出的地址，通常是 [http://localhost:5173](http://localhost:5173)。如果只想体验交互，可以跳过后端，按下文的静态演示配置启动前端。
+
+### 登录和会话
+
+- **访客**在用户名提示处直接回车，看到 `Log in as guest? [Y/n]` 后再次回车或输入 `y` 确认。输入 `n` 会回到用户名提示。访客刷新页面后需要重新登录。
+- **普通账号**依次输入用户名和密码。首次使用可在后端目录运行 `uv run python -m app.create_user alice --role uploader`，按提示设置密码。
+- **恢复会话**时，浏览器自动携带 HttpOnly Cookie，前端通过 `GET /api/me` 读取身份。普通会话从登录起有效 7 天。`logout` 撤销当前会话，并通知支持 BroadcastChannel 的同源标签页退出。
+
+### 命令
+
+| 命令 | 行为 |
+| --- | --- |
+| `help` | 显示内置命令及其用法 |
+| `whoami` | 显示用户名和角色，如 `alice, [uploader]`。角色为空时只显示用户名 |
+| `echo hello world` | 逐词输出参数 |
+| `clear` | 清空终端输出 |
+| `upload` | 打开本地文件选择器，支持多选。取消选择不会发起上传 |
+| `ls` | 按 ID 倒序列出全部未删除文件，显示字节数、上传者、UTC 时间和原文件名 |
+| `rm "notes 1.txt"` | 按原文件名精确匹配并删除一个文件 |
+| `rm --id 17` | 按 `ls` 显示的 ID 删除一个文件，重名时用此方式指定 |
+| `logout` | 退出当前身份，返回登录提示 |
+
+按 `Ctrl+C` 可以中断正在运行的命令。双击终端区域可重新聚焦输入框。
+
+**删除立即生效。** 同名上传可以并存。`rm` 会删除服务器上的文件内容，数据库保留操作记录，无法用这些记录还原文件。
+
+| 角色 | 查看列表 | 上传 | 删除 |
+| --- | --- | --- | --- |
+| `guest`、`user` | 全部 | 无 | 无 |
+| `uploader` | 全部 | 允许 | 自己上传的文件 |
+| `admin` | 全部 | 允许 | 任意文件 |
+
+默认每批最多上传 20 个文件，合计 100 MiB。后端 `.env` 控制上传限制和存储目录。访客没有持久会话，文件列表接口允许匿名读取元数据。
+
+## API 与静态演示
+
+[.env](.env) 提供默认值。本地修改写入 `.env.local`，保存后重启 Vite。构建时会使用当时的配置。
+
+| 变量 | 默认值 | 用途 |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | `/api` | Axios 请求的 API 前缀 |
+| `API_PROXY_TARGET` | `http://127.0.0.1:8000` | 使用相对 API 前缀时，Vite 将请求代理到该后端 |
+| `VITE_USE_MOCK` | `false` | 设为 `true` 时启用静态 JSON 适配器 |
+| `VITE_MOCK_BASE_URL` | `/mock` | 静态 JSON 的根地址，可以指向独立的静态服务 |
+
+只体验前端时，在 `.env.local` 中加入以下一行。
+
+```dotenv
+VITE_USE_MOCK=true
+```
+
+静态演示读取 [mock/](mock/) 中的 JSON。普通登录返回 `demo, [user]`，访客登录返回 `guest, [guest]`，`ls` 默认显示空列表。演示模式不持久化会话，也不会上传或删除文件。恢复真实接口时将开关设回 `false` 并重启。
+
+如果后端改用 8001 端口，在 `.env.local` 设置 `API_PROXY_TARGET=http://127.0.0.1:8001`。如果 Vite 换了端口，在后端 `SIMTERM_CORS_ORIGINS` 中加入实际的浏览器来源。部署 `dist/` 时，由站点服务器将 `/api` 转发给 FastAPI，或在构建前设置完整的 `VITE_API_BASE_URL`。
+
+## 测试与构建
+
+| 命令 | 用途 |
+| --- | --- |
+| `node --test tests/*.test.ts` | 运行登录状态、登出和文件命令的自动化测试 |
+| `pnpm lint` | 对整个项目运行 ESLint |
+| `pnpm build` | 运行 TypeScript 检查并构建到 `dist/` |
+| `pnpm preview` | 本地预览上一次构建 |
+
+`pnpm test` 当前执行 `src/_test/_test.tsx` 中的实验脚本。项目测试位于 [tests/](tests/)。开发约定和新增命令的步骤见 [AGENTS.md](AGENTS.md)。

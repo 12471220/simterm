@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { api } from '@/api'
+import { pickFiles } from '../lib/pickFiles'
 import { executeCommand } from '../lib/terminal/executor'
-import type { TerminalIO } from '../lib/terminal/types'
+import type { FileActions, TerminalIO } from '../lib/terminal/types'
 import { useTerminal } from './useTerminal'
+
+const files: FileActions = {
+  pickFiles,
+  uploadFiles: api.uploadFiles,
+  listFiles: api.listFiles,
+  removeFile: api.removeFile,
+}
 
 export function useCommandRunner() {
   const { state, dispatch, registry, principal, session, policy } = useTerminal()
@@ -36,6 +45,7 @@ export function useCommandRunner() {
           policy,
           principal,
           session,
+          files,
         })
       } finally {
         if (abortRef.current === controller) {

@@ -29,6 +29,21 @@ export type SessionActions = {
   logout(): Promise<void>
 }
 
+export type UploadedFile = {
+  id: number
+  name: string
+  size: number
+  uploaded_by: string
+  uploaded_at: number
+}
+
+export type FileActions = {
+  pickFiles(signal: AbortSignal): Promise<File[]>
+  uploadFiles(files: File[], signal: AbortSignal): Promise<UploadedFile[]>
+  listFiles(signal: AbortSignal): Promise<UploadedFile[]>
+  removeFile(id: number, signal: AbortSignal): Promise<void>
+}
+
 /** Everything a command needs at execution time. */
 export type CommandContext = {
   /** Parsed arguments after the command name. */
@@ -43,6 +58,7 @@ export type CommandContext = {
   principal: Principal
   /** A terminal with an externally supplied principal may have no managed session. */
   session?: SessionActions
+  files?: FileActions
   /** Registry of all commands, e.g. for commands like `help`. */
   registry: CommandRegistry
   /** Access policy for filtering what the current user may see or run. */
@@ -53,6 +69,7 @@ export type CommandContext = {
 export type Command = {
   name: string
   description?: string
+  /** Under the default policy, any one of these roles may run the command. */
   permissions?: string[]
   execute(ctx: CommandContext): void | Promise<void>
 }
