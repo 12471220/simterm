@@ -59,4 +59,14 @@ const echo: Command = {
   },
 }
 
-export const builtinCommands: Command[] = [help, clear, echo]
+const whoami: Command = {
+  name: 'whoami',
+  description: 'Show the current username and groups',
+  execute({ io, principal }) {
+    const { id, roles } = principal
+    const groups = roles.length ? `, [${roles.join(', ')}]` : ''
+    io.write(`${id}${groups}\n`, 'stdout')
+  },
+}
+
+export const builtinCommands: Command[] = [help, clear, echo, whoami]
