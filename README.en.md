@@ -2,7 +2,7 @@
 
 [简体中文](README.md)
 
-SimTerm is a browser-based terminal simulator built with React, TypeScript, and Vite. It offers a Unix-style login prompt, built-in commands, and server-side file management. The frontend registers and runs commands. `ls` and `rm` operate on files uploaded to the SimTerm server.
+SimTerm is a browser-based terminal simulator built with React, TypeScript, and Vite. It offers a Unix-style login prompt, built-in commands, and server-side file management. The frontend registers and runs commands. File commands operate on files uploaded to the SimTerm server.
 
 ## Quick start
 
@@ -39,20 +39,25 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 | `echo hello world` | Print arguments one word at a time |
 | `clear` | Clear terminal output |
 | `upload` | Open the local file picker to select one or more files. Cancel to skip the upload |
-| `ls` | List all undeleted files in descending ID order, including size in bytes, uploader, UTC timestamp, and original filename |
+| `ls` | List all undeleted files in descending ID order, including size in bytes, uploader, UTC timestamp, lock status (`LOCKED`), and original filename |
+| `download "notes 1.txt"` or `download --id 17` | Download the file through the browser using its original filename |
+| `file-lock "notes 1.txt"` or `file-lock --id 17` | Lock a file to block downloads and deletion |
+| `file-lock --unlock "notes 1.txt"` or `file-lock --unlock --id 17` | Unlock a file |
 | `rm "notes 1.txt"` | Delete one file by matching its original filename exactly |
 | `rm --id 17` | Delete a file by the ID shown by `ls`. Use this when multiple files share a name |
 | `logout` | Log out and return to the login prompt |
 
 Press `Ctrl+C` to interrupt a running command. Double-click the terminal to focus the input field again.
 
-**Deletion takes effect immediately.** Multiple uploads can share a filename. `rm` deletes the file contents from the server. The database retains an audit record that cannot restore the file.
+`download`, `file-lock`, and `rm` match filenames exactly. If multiple files share a name, use `ls` to find the ID and specify it with `--id`. New files start unlocked. Only users with the `admin` role can lock and unlock files. Even admins must unlock a locked file before downloading or deleting it.
 
-| Role | List files | Upload | Delete |
+**Deletion takes effect immediately.** `rm` deletes the file contents from the server. The database retains an audit record that cannot restore the file.
+
+| Role | List files | Upload | Download and delete |
 | --- | --- | --- | --- |
 | `guest`, `user` | All | No | None |
-| `uploader` | All | Yes | Own uploads only |
-| `admin` | All | Yes | Any file |
+| `uploader` | All | Yes | None |
+| `admin` | All | Yes | Unlocked files only |
 
 The default limits are 20 files and 100 MiB total per batch. Configure upload limits and the storage directory in the backend’s `.env`. Guest sessions do not persist. The file listing endpoint allows anonymous access to metadata.
 

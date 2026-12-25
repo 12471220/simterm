@@ -7,6 +7,8 @@ export const endpoints = {
   me: '/me',
   logout: '/logout',
   files: '/files',
+  downloadFile: (id: number) => `/files/${id}/download`,
+  fileLock: (id: number) => `/files/${id}/lock`,
 }
 
 export const httpConfig: CreateAxiosDefaults = {

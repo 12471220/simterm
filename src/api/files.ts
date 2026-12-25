@@ -1,14 +1,18 @@
 import { isAxiosError } from 'axios'
 import { endpoints } from '../config/api'
 import type { UploadedFile } from '../lib/terminal/types'
-import { request } from './request'
+import { request, requestWithResponse } from './request'
 
-function fileError(error: unknown): never {
+async function fileError(error: unknown): Promise<never> {
   if (isAxiosError(error)) {
     const status = error.response?.status
     if (status === 401) throw new Error('Session expired. Sign in again.')
-    const detail = error.response?.data?.detail
-    if (status && status < 500 && typeof detail === 'string') throw new Error(detail)
+    if (status && status < 500) {
+      // Axios also returns JSON errors as blobs for download requests.
+      const data = error.response?.data
+      const body = data instanceof Blob ? await new Response(data).json().catch(() => null) : data
+      if (typeof body?.detail === 'string') throw new Error(body.detail)
+    }
   }
   throw new Error('File service unavailable. Try again.')
 }
@@ -27,6 +31,28 @@ export const filesApi = {
       data,
       signal,
       timeout: 0,
+    }).catch(fileError)
+  },
+
+  async downloadFile(id: number, signal?: AbortSignal): Promise<File> {
+    const { data, headers } = await requestWithResponse<Blob>({
+      method: 'GET',
+      url: endpoints.downloadFile(id),
+      responseType: 'blob',
+      signal,
+      timeout: 0,
+    }).catch(fileError)
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(headers['content-disposition'])?.[1]
+    const name = encoded ? decodeURIComponent(encoded) : `file-${id}`
+    return new File([data], name, { type: data.type })
+  },
+
+  async setFileLock(id: number, locked: boolean, signal?: AbortSignal): Promise<void> {
+    await request<void>({
+      method: 'PUT',
+      url: endpoints.fileLock(id),
+      data: { is_lock: locked },
+      signal,
     }).catch(fileError)
   },
 

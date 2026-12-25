@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { api } from '@/api'
 import { pickFiles } from '../lib/pickFiles'
+import { saveFile } from '../lib/saveFile'
 import { executeCommand } from '../lib/terminal/executor'
 import type { FileActions, TerminalIO } from '../lib/terminal/types'
 import { useTerminal } from './useTerminal'
@@ -9,6 +10,9 @@ const files: FileActions = {
   pickFiles,
   uploadFiles: api.uploadFiles,
   listFiles: api.listFiles,
+  downloadFile: api.downloadFile,
+  saveFile,
+  setFileLock: api.setFileLock,
   removeFile: api.removeFile,
 }
 

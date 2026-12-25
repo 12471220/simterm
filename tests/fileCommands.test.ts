@@ -6,17 +6,30 @@ import { createRegistry } from '../src/lib/terminal/registry.ts'
 import type { FileActions, UploadedFile } from '../src/lib/terminal/types.ts'
 
 const entry: UploadedFile = {
-  id: 17, name: 'notes 1.txt', size: 3, uploaded_by: 'alice', uploaded_at: 1735689600,
+  id: 17, name: 'notes 1.txt', size: 3, uploaded_by: 'alice', uploaded_at: 1735689600, is_lock: false,
 }
 
 function terminal(role: string, entries: UploadedFile[] = [entry]) {
   const output: string[] = []
   const removed: number[] = []
+  const downloads: number[] = []
+  const saved: File[] = []
+  const locks: [number, boolean][] = []
   const controller = new AbortController()
   const files: FileActions = {
     pickFiles: async () => [],
     uploadFiles: async () => [],
     listFiles: async () => entries,
+    downloadFile: async (id, signal) => {
+      assert.equal(signal, controller.signal)
+      downloads.push(id)
+      return new File(['abc'], entry.name)
+    },
+    saveFile: (file) => { saved.push(file) },
+    setFileLock: async (id, locked, signal) => {
+      assert.equal(signal, controller.signal)
+      locks.push([id, locked])
+    },
     removeFile: async (id) => { removed.push(id) },
   }
   const run = (raw: string) => executeCommand({
@@ -30,13 +43,13 @@ function terminal(role: string, entries: UploadedFile[] = [entry]) {
       clear() {},
     },
   })
-  return { run, output, removed, files, controller }
+  return { run, output, removed, downloads, saved, locks, files, controller }
 }
 
 test('guest can list metadata including other users, with a clear empty state', async () => {
   const guest = terminal('guest')
   await guest.run('ls')
-  assert.match(guest.output.join(''), /17\s+3\s+alice\s+2025-01-01 00:00:00\s+notes 1.txt/)
+  assert.match(guest.output.join(''), /17\s+3\s+alice\s+2025-01-01 00:00:00\s+no\s+notes 1.txt/)
   const empty = terminal('guest', [])
   await empty.run('ls')
   assert.deepEqual(empty.output, ['No files.\n'])
@@ -89,7 +102,7 @@ test('cancelling the picker or interrupting selection skips the upload', async (
 })
 
 test('rm supports spaces and refuses ambiguous names and invalid IDs', async () => {
-  const own = terminal('uploader')
+  const own = terminal('admin')
   await own.run('rm "notes 1.txt"')
   assert.deepEqual(own.removed, [17])
   const admin = terminal('admin', [entry, { ...entry, id: 18, uploaded_by: 'bob' }])
@@ -104,10 +117,10 @@ test('rm supports spaces and refuses ambiguous names and invalid IDs', async () 
 })
 
 test('rm reports server authorization errors and skips deletion after interruption', async () => {
-  const { run, files, output, controller } = terminal('uploader')
-  files.removeFile = async () => { throw new Error('You can only remove your own files') }
+  const { run, files, output, controller } = terminal('admin')
+  files.removeFile = async () => { throw new Error('File is locked') }
   await run('rm --id 17')
-  assert.deepEqual(output, ['You can only remove your own files'])
+  assert.deepEqual(output, ['File is locked'])
   let called = false
   files.listFiles = async () => {
     controller.abort()
@@ -116,4 +129,86 @@ test('rm reports server authorization errors and skips deletion after interrupti
   files.removeFile = async () => { called = true }
   await run('rm notes 1.txt')
   assert.equal(called, false)
+})
+
+test('only admins can download, lock, unlock or delete, even for own files', async () => {
+  for (const role of ['guest', 'user', 'uploader']) {
+    const { run, output, downloads, locks, removed } = terminal(role)
+    await run('download --id 17')
+    await run('file-lock --id 17')
+    await run('file-lock --unlock --id 17')
+    await run('rm notes 1.txt')
+    assert.deepEqual(output, [
+      'download: permission denied',
+      'file-lock: permission denied',
+      'file-lock: permission denied',
+      'rm: permission denied',
+    ])
+    assert.deepEqual([downloads, locks, removed], [[], [], []])
+  }
+})
+
+test('download accepts exact names and IDs and saves the file returned by the server', async () => {
+  const { run, downloads, saved, files } = terminal('admin')
+  await run('download "notes 1.txt"')
+  files.listFiles = async () => { throw new Error('unexpected lookup') }
+  await run('download --id 18')
+  assert.deepEqual(downloads, [17, 18])
+  assert.deepEqual(saved.map(file => file.name), [entry.name, entry.name])
+  assert.equal(await saved[0].text(), 'abc')
+})
+
+test('ls shows locks, name lookup blocks locked downloads and deletion, and unlock is explicit', async () => {
+  const { run, locks, downloads, removed, output } = terminal('admin', [{ ...entry, is_lock: true }])
+  await run('ls')
+  assert.match(output[0], /LOCKED.*\n.*yes\s+notes 1.txt/)
+  await run('download notes 1.txt')
+  await run('rm notes 1.txt')
+  assert.deepEqual(output.slice(1), ['File is locked', 'File is locked'])
+  assert.deepEqual([downloads, removed], [[], []])
+  await run('file-lock --unlock "notes 1.txt"')
+  await run('file-lock --id 17')
+  await run('file-lock --unlock --id 17')
+  await run("file-lock 'notes 1.txt'")
+  assert.deepEqual(locks, [[17, false], [17, true], [17, false], [17, true]])
+})
+
+test('ambiguous names, missing files and invalid selectors never download or change locks', async () => {
+  for (const command of ['download', 'file-lock', 'file-lock --unlock']) {
+    const { run, output, downloads, locks } = terminal('admin', [entry, { ...entry, id: 18 }])
+    await run(`${command} notes 1.txt`)
+    assert.ok(output[0].includes(`multiple matches. Use ${command} --id`))
+    await run(`${command} missing`)
+    assert.match(output[1], /file not found/)
+    for (const target of ['', '--id', '--id -1', '--id 0', '--id 1 2', '--id 9007199254740992']) {
+      await run(`${command} ${target}`)
+      assert.match(output.at(-1)!, /Usage:/)
+    }
+    assert.deepEqual([downloads, locks], [[], []])
+  }
+})
+
+test('download errors and cancellation never trigger a browser save', async () => {
+  const { run, files, saved, output, controller } = terminal('admin')
+  files.downloadFile = async () => { throw new Error('File is locked') }
+  await run('download --id 17')
+  files.downloadFile = async () => {
+    controller.abort()
+    return new File([], entry.name)
+  }
+  await run('download --id 17')
+  assert.deepEqual(saved, [])
+  assert.deepEqual(output, ['File is locked'])
+})
+
+test('interrupting name resolution skips the download or lock request', async () => {
+  for (const command of ['download', 'file-lock', 'file-lock --unlock']) {
+    const { run, files, downloads, locks, output, controller } = terminal('admin')
+    files.listFiles = async () => {
+      controller.abort()
+      return [entry]
+    }
+    await run(`${command} notes 1.txt`)
+    assert.deepEqual([downloads, locks, output], [[], [], []])
+  }
 })
