@@ -64,7 +64,6 @@ export function InputLine({ inputRef }: InputLineProps) {
         readOnly={hidePrompt}
         tabIndex={hidePrompt ? -1 : undefined}
         aria-label={passwordPrompt?.label ?? 'Terminal command input'}
-        placeholder={passwordPrompt ? undefined : 'type help to see all available commands.'}
         onKeyDown={handleKeyDown}
       />
     </form>
