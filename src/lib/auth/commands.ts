@@ -37,29 +37,47 @@ const useradd: Command = {
 
 const userlist: Command = {
   name: 'userlist',
-  description: 'List registered users and their roles (admin)',
+  description: 'List account IDs, usernames and roles (admin)',
   permissions: ['admin'],
   async execute({ args, io, session, signal }) {
     if (args.length) throw new Error('Usage: userlist')
     if (!session?.listUsers) throw new Error('User listing unavailable.')
     const users = await session.listUsers(signal)
-    io.write(users.length ? users.map(formatPrincipal).join('\n') + '\n' : 'No users.\n')
+    if (!users.length) return io.write('No users.\n')
+    const rows = [
+      ['ID', 'USERNAME', 'ROLES'],
+      ...users.map(({ id, username, roles }) => [String(id), username, roles.join(', ') || '-']),
+    ]
+    if (io.writeTable) io.writeTable(rows)
+    else io.write(rows.map(row => row.join('  ')).join('\n') + '\n')
   },
 }
 
 const userdel: Command = {
   name: 'userdel',
-  description: 'Delete another account and end its sessions: userdel <username> (admin)',
+  description: 'Delete another account: userdel <username> or userdel --id <id> (admin)',
   permissions: ['admin'],
-  async execute({ raw, io, principal, session, signal }) {
-    const username = parseUsername(raw)
-    if (!username) throw new Error('Usage: userdel <username>')
-    if (username.toLowerCase() === 'guest') throw new Error('Guest is reserved.')
-    if (username === principal.id) throw new Error('You cannot delete your own account.')
+  async execute({ raw, args, io, principal, session, signal }) {
+    const usage = 'Usage: userdel <username> or userdel --id <id>'
+    let target: string | number
+    if (args[0] === '--id') {
+      const id = Number(args[1])
+      if (args.length !== 2 || !/^\d+$/.test(args[1]) || !Number.isSafeInteger(id) || id < 1) {
+        throw new Error(usage)
+      }
+      target = id
+    } else {
+      const username = parseUsername(raw)
+      if (!username) throw new Error(usage)
+      if (username.toLowerCase() === 'guest') throw new Error('Guest is reserved.')
+      if (username === principal.id) throw new Error('You cannot delete your own account.')
+      target = username
+    }
     if (!session?.deleteUser) throw new Error('User deletion unavailable.')
     if (signal.aborted) return
-    await session.deleteUser(username, signal)
-    io.write(`Deleted user ${username}.\n`)
+    await session.deleteUser(target, signal)
+    const label = typeof target === 'number' ? `ID ${target}` : target
+    io.write(`Deleted user ${label}.\n`)
   },
 }
 

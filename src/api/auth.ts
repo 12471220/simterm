@@ -1,6 +1,6 @@
 import { isAxiosError, type AxiosRequestConfig } from 'axios'
 import { endpoints } from '../config/api'
-import type { Principal, RoleAction } from '../lib/auth/types'
+import type { Principal, RoleAction, UserInfo } from '../lib/auth/types'
 import { request } from './request'
 
 type Credentials = { username: string; password: string }
@@ -10,7 +10,11 @@ function userError(error: unknown): never {
   if (isAxiosError(error)) {
     switch (error.response?.status) {
       case 401: throw new Error('Session expired. Sign in again.')
-      case 403: throw new Error('Access denied.')
+      case 403:
+        if (error.response.data?.detail === 'You cannot delete your own account.') {
+          throw new Error(error.response.data.detail)
+        }
+        throw new Error('Access denied.')
       case 404: throw new Error('User not found.')
       case 409: throw new Error('Username already exists.')
       case 422: throw new Error('Invalid username or password.')
@@ -56,12 +60,15 @@ export const authApi = {
   },
 
   listUsers(signal: AbortSignal) {
-    return request<Principal[]>({ method: 'GET', url: endpoints.users, signal }).catch(userError)
+    return request<UserInfo[]>({
+      method: 'GET', url: endpoints.users, params: { details: true }, signal,
+    }).catch(userError)
   },
 
-  deleteUser(username: string, signal: AbortSignal) {
+  deleteUser(target: string | number, signal: AbortSignal) {
+    const params = typeof target === 'number' ? { id: target } : { username: target }
     return request<void>({
-      method: 'DELETE', url: endpoints.users, params: { username }, signal,
+      method: 'DELETE', url: endpoints.users, params, signal,
     }).catch(userError)
   },
 

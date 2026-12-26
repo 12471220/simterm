@@ -22,13 +22,19 @@ export function OutputView({ scrollRef }: OutputViewProps) {
         <div key={line.id} className={`terminal-line terminal-line--${line.kind}`}>
           {line.rows ? (
             <div className="terminal-table">
-              {line.rows.map((row, index) => (
-                <div className="terminal-row" key={index}>
-                  {row.map((cell, column) => (
-                    <span key={column} dir="auto">{cell}</span>
+              <table>
+                <tbody>
+                  {line.rows.map((row, index) => (
+                    <tr className="terminal-row" key={index}>
+                      {row.map((cell, column) => index === 0 ? (
+                        <th key={column} scope="col">{cell}</th>
+                      ) : (
+                        <td key={column} dir="auto">{cell}</td>
+                      ))}
+                    </tr>
                   ))}
-                </div>
-              ))}
+                </tbody>
+              </table>
             </div>
           ) : line.kind === 'command' ? (
             <>

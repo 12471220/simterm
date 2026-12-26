@@ -38,8 +38,8 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 | `help` | Show only the commands available to the current account and their usage |
 | `whoami` | Refresh and show the username and roles, e.g. `bob, [admin, uploader]`. If there are no roles, show only the username |
 | `useradd alice` | Create an account without roles. Available to everyone, including guests |
-| `userlist` | List active accounts and roles in username order (admin only) |
-| `userdel alice` | Delete another account and revoke all its sessions (admin only) |
+| `userlist` | Show `ID`, `USERNAME` and `ROLES` in username order (admin only) |
+| `userdel alice` or `userdel --id 17` | Delete another account by username or account ID and revoke all its sessions (admin only) |
 | `grant alice downloader` | Assign the download role and show the account’s updated roles (admin only) |
 | `revoke alice downloader` | Remove the download role and keep the others (admin only) |
 | `echo hello world` | Print arguments one word at a time |
@@ -54,6 +54,8 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 | `logout` | Log out and return to the login prompt |
 
 Press `Ctrl+C` to interrupt a running command. Double-click the terminal to focus the input field again.
+
+`userlist` shows stable account IDs. Roles are comma-separated, with `-` for accounts without roles. `userdel 17` targets the username `17`, while `userdel --id 17` targets account ID 17.
 
 `useradd` takes only a username and echoes the full command. **Both password prompts show plain text as you type.** Submitting or pressing `Ctrl+C` clears the input without adding the password to terminal history. Login passwords remain hidden. Usernames are case-sensitive after trimming surrounding whitespace. Duplicate requests leave the existing account intact. The name `guest` is reserved. Registration keeps your current identity. Run `logout` to sign in with the new account. Admins can assign roles with `grant`.
 

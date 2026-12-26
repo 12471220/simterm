@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import { createRegistry, executeCommand, rolePolicy } from '../src/lib/commands/index.ts'
 import type { SessionActions } from '../src/lib/auth/types.ts'
 
-function terminal(roles = ['admin']) {
+function terminal(roles = ['admin'], writeTable?: (rows: string[][]) => void) {
   const principal = { id: roles.includes('guest') ? 'guest' : 'operator', roles }
   const registry = createRegistry(principal)
   const controller = new AbortController()
@@ -12,7 +12,7 @@ function terminal(roles = ['admin']) {
   const prompts: string[] = []
   const run = (raw: string, answers: (string | null)[] = []) => executeCommand({
     raw, session, registry, principal, policy: rolePolicy, signal: controller.signal,
-    io: { write(text) { output.push(text) }, clear() {} },
+    io: { writeTable, write(text) { output.push(text) }, clear() {} },
     async readPassword(label) {
       prompts.push(label)
       return answers.shift() ?? null
@@ -67,15 +67,30 @@ test('userlist shows accounts with all or no roles and handles errors', async ()
   const { run, session, output, controller } = terminal()
   session.listUsers = async (signal) => {
     assert.equal(signal, controller.signal)
-    return [{ id: 'alice', roles: [] }, { id: 'operator', roles: ['admin', 'downloader'] }]
+    return [
+      { id: 27, username: 'alice', roles: [] },
+      { id: 3, username: 'operator', roles: ['admin', 'downloader'] },
+    ]
   }
   await run('userlist')
-  assert.equal(output.at(-1), 'alice\noperator, [admin, downloader]\n')
+  assert.equal(output.at(-1), 'ID  USERNAME  ROLES\n27  alice  -\n3  operator  admin, downloader\n')
+  session.listUsers = async () => []
+  await run('userlist')
+  assert.equal(output.at(-1), 'No users.\n')
   await run('userlist extra')
   assert.equal(output.at(-1), 'Usage: userlist')
   session.listUsers = async () => { throw new Error('Admin permission required.') }
   await run('userlist')
   assert.equal(output.at(-1), 'Admin permission required.')
+})
+
+test('userlist uses account IDs and preserves full usernames in the table', async () => {
+  let rows: string[][] = []
+  const { run, session } = terminal(['admin'], table => { rows = table })
+  const username = '陈'.repeat(30)
+  session.listUsers = async () => [{ id: 18, username, roles: [] }]
+  await run('userlist')
+  assert.deepEqual(rows, [['ID', 'USERNAME', 'ROLES'], ['18', username, '-']])
 })
 
 test('guests and non-admins can register, but cannot list or delete users', async () => {
@@ -95,7 +110,7 @@ test('guests and non-admins can register, but cannot list or delete users', asyn
 
 test('userdel accepts one exact username and reports server errors', async () => {
   const { run, session, controller, output } = terminal()
-  const deleted: string[] = []
+  const deleted: (string | number)[] = []
   session.deleteUser = async (username, signal) => {
     assert.equal(signal, controller.signal)
     if (username === 'missing') throw new Error('User not found.')
@@ -103,7 +118,7 @@ test('userdel accepts one exact username and reports server errors', async () =>
   }
   for (const invalid of ['userdel', 'userdel " "', 'userdel a b', 'userdel "alice" extra']) {
     await run(invalid)
-    assert.equal(output.at(-1), 'Usage: userdel <username>')
+    assert.equal(output.at(-1), 'Usage: userdel <username> or userdel --id <id>')
   }
   await run('userdel Guest')
   assert.equal(output.at(-1), 'Guest is reserved.')
@@ -117,9 +132,23 @@ test('userdel accepts one exact username and reports server errors', async () =>
   assert.deepEqual(deleted, ['Alice 陈/+&?', 'Li "Kai"'])
 })
 
+test('userdel distinguishes numeric usernames from explicit IDs and rejects invalid IDs', async () => {
+  const { run, session, output } = terminal()
+  const deleted: (string | number)[] = []
+  session.deleteUser = async target => { deleted.push(target) }
+  for (const invalid of ['', '0', '-1', '1.5', '1e3', '1 2', '9007199254740992']) {
+    await run('userdel --id ' + invalid)
+    assert.match(output.at(-1)!, /Usage:/)
+  }
+  await run('userdel 17')
+  await run('userdel --id 17')
+  assert.deepEqual(deleted, ['17', 17])
+  assert.equal(output.at(-1), 'Deleted user ID 17.\n')
+})
+
 test('userdel respects cancellation before and during the request', async () => {
   const { run, session, controller, output } = terminal()
-  const calls: string[] = []
+  const calls: (string | number)[] = []
   session.deleteUser = async username => {
     calls.push(username)
     controller.abort()
