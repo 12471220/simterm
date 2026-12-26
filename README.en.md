@@ -30,6 +30,7 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 - **Guest access** — Press Enter at the username prompt. When you see `Log in as guest? [Y/n]`, press Enter again or type `y` to confirm. Type `n` to return to the username prompt. Guests must log in again after refreshing the page.
 - **Account login** — Enter your username and password. Run `uv run python -m app.create_user alice` in the backend directory to create an account with no roles. You can assign multiple roles at creation, e.g. `uv run python -m app.create_user bob --role admin --role uploader`.
 - **Session recovery** — The frontend calls `GET /api/me` to retrieve your identity. The browser automatically sends the HttpOnly cookie. Account sessions last 7 days from login. `logout` revokes the current session and signals other same-origin tabs to log out in browsers that support BroadcastChannel.
+- **Welcome message** — The terminal shows the current IP seen by the backend. When available, it also shows the time (UTC+8) and IP of the last successful login before this session. Guests and first-time users see no previous login. Refreshing the page does not count as a login.
 
 ### Commands
 

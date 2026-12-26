@@ -1,6 +1,7 @@
 import { useMemo, useReducer } from 'react'
 import type { PropsWithChildren } from 'react'
 import type { Principal, SessionActions } from '../lib/auth/types'
+import { formatWelcome } from '../lib/auth/welcome'
 import { anonymousPrincipal, createRegistry, rolePolicy } from '../lib/commands'
 import type { AccessPolicy, CommandRegistry } from '../lib/commands'
 import { TerminalContext } from '../hooks/terminalContext'
@@ -13,11 +14,11 @@ type TerminalProviderProps = PropsWithChildren<{
   policy?: AccessPolicy
 }>
 
-function initializeTerminal(username: string) {
+function initializeTerminal(principal: Principal) {
   return terminalReducer(initialTerminalState, {
     type: 'appendLine',
     kind: 'system',
-    text: `Welcome to SimTerm, ${username}! If you need help, type help to see all available commands!`,
+    text: formatWelcome(principal),
   })
 }
 
@@ -28,7 +29,7 @@ export function TerminalProvider({
   session,
   policy = rolePolicy,
 }: TerminalProviderProps) {
-  const [state, dispatch] = useReducer(terminalReducer, principal.id, initializeTerminal)
+  const [state, dispatch] = useReducer(terminalReducer, principal, initializeTerminal)
   const registry = useMemo(
     () => externalRegistry ?? createRegistry(principal, policy),
     [externalRegistry, principal, policy],

@@ -30,6 +30,7 @@ pnpm dev
 - **访客**在用户名提示处直接回车，看到 `Log in as guest? [Y/n]` 后再次回车或输入 `y` 确认。输入 `n` 会回到用户名提示。访客刷新页面后需要重新登录。
 - **普通账号**依次输入用户名和密码。在后端目录运行 `uv run python -m app.create_user alice` 可创建无角色账号。建号时可重复指定角色，例如 `uv run python -m app.create_user bob --role admin --role uploader`。
 - **恢复会话**时，浏览器自动携带 HttpOnly Cookie，前端通过 `GET /api/me` 读取身份。普通会话从登录起有效 7 天。`logout` 撤销当前会话，并通知支持 BroadcastChannel 的同源标签页退出。
+- **登录欢迎语**显示后端看到的当前 IP。有历史记录时，还会显示本次会话之前的上次成功登录时间（UTC+8）和 IP。首次登录和访客登录省略上次登录信息。刷新页面不会产生新的登录记录。
 
 ### 命令
 

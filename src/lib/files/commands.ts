@@ -1,4 +1,5 @@
 import type { Command } from '../commands/types'
+import { formatUtc8 } from '../utils/time.ts'
 import type { FileActions, UploadedFile } from './types'
 
 const admins = ['admin']
@@ -46,7 +47,7 @@ function formatList(entries: UploadedFile[]) {
       String(id),
       displayName(name),
       is_lock ? 'yes' : 'no',
-      new Date((uploaded_at + 8 * 3600) * 1000).toISOString().slice(0, 19).replace('T', ' '),
+      formatUtc8(uploaded_at),
       uploaded_by,
     ]),
   ]

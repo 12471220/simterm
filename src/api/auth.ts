@@ -1,7 +1,7 @@
 import { isAxiosError, type AxiosRequestConfig } from 'axios'
 import { endpoints } from '../config/api'
 import type { Principal, RoleAction, UserInfo } from '../lib/auth/types'
-import { request } from './request'
+import { request, requestWithResponse } from './request'
 
 type Credentials = { username: string; password: string }
 
@@ -25,12 +25,19 @@ function userError(error: unknown): never {
 
 async function requestPrincipal(config: AxiosRequestConfig): Promise<Principal | null> {
   try {
-    const principal = await request<Principal | null>(config)
+    const { data: principal, headers } = await requestWithResponse<Principal | null>(config)
     if (principal === null) return null
     if (typeof principal.id !== 'string' || !Array.isArray(principal.roles)) {
       throw new Error('Invalid login response')
     }
-    return principal
+    const at = Number(headers['x-last-login-at'])
+    return {
+      ...principal,
+      currentIp: headers['x-current-ip'],
+      lastLogin: Number.isSafeInteger(at) && at > 0
+        ? { at, ip: headers['x-last-login-ip'] }
+        : undefined,
+    }
   } catch (error) {
     if (isAxiosError(error) && error.response?.status === 401) {
       if (config.url === endpoints.me) throw new Error('Session expired. Sign in again.', { cause: error })

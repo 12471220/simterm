@@ -2,6 +2,8 @@
 export type Principal = {
   id: string
   roles: string[]
+  currentIp?: string
+  lastLogin?: { at: number; ip?: string }
 }
 
 export type RoleAction = 'grant' | 'revoke'
