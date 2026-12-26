@@ -6,6 +6,7 @@ export const endpoints = {
   guestLogin: '/login/guest',
   me: '/me',
   logout: '/logout',
+  users: '/users',
   grant: '/roles/grant',
   revoke: '/roles/revoke',
   files: '/files',

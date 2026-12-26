@@ -9,5 +9,7 @@ export type RoleAction = 'grant' | 'revoke'
 export type SessionActions = {
   logout(): Promise<void>
   refresh?(signal: AbortSignal): Promise<Principal | null>
+  addUser?(username: string, password: string, signal: AbortSignal): Promise<Principal>
+  listUsers?(signal: AbortSignal): Promise<Principal[]>
   changeRole?(action: RoleAction, username: string, role: string, signal: AbortSignal): Promise<Principal>
 }

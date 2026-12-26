@@ -1,23 +1,28 @@
-import { useState } from 'react'
 import type { KeyboardEvent, RefObject, SubmitEvent } from 'react'
 import { useCommandRunner } from '../hooks/useCommandRunner'
 import { useTerminal } from '../hooks/useTerminal'
+import { commandEcho } from '../lib/commands'
 
 type InputLineProps = {
   inputRef: RefObject<HTMLInputElement | null>
 }
 
 export function InputLine({ inputRef }: InputLineProps) {
-  const [value, setValue] = useState('')
   const { dispatch } = useTerminal()
-  const { run, cancel, running } = useCommandRunner()
+  const { run, cancel, running, passwordPrompt } = useCommandRunner()
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (running) return
+    const input = inputRef.current
+    if (!input || (running && !passwordPrompt)) return
 
+    const value = input.value
+    input.value = ''
+    if (passwordPrompt) {
+      passwordPrompt.submit(value)
+      return
+    }
     const text = value.trim()
-    setValue('')
     if (!text) {
       dispatch({ type: 'appendLine', kind: 'command', text: '' })
       return
@@ -29,30 +34,31 @@ export function InputLine({ inputRef }: InputLineProps) {
     if (event.ctrlKey && event.key.toLowerCase() === 'c') {
       event.preventDefault()
       if (running) cancel()
-      const text = value.trim()
+      const text = passwordPrompt ? '' : commandEcho(event.currentTarget.value.trim())
+      event.currentTarget.value = ''
       dispatch({
         type: 'appendLine',
         kind: 'command',
         text: `${text}^C`
       })
-      setValue('')
     }
   }
 
   return (
     <form className="terminal-input-form" onSubmit={handleSubmit}>
-      <span className="terminal-prompt">$</span>
+      <span className="terminal-prompt">{passwordPrompt?.label ?? '$'}</span>
       <input
+        key={passwordPrompt?.label ?? 'command'}
         ref={inputRef}
         autoFocus
         className="terminal-input"
         type="text"
         autoComplete="off"
+        autoCapitalize="none"
+        autoCorrect="off"
         spellCheck={false}
-        aria-label="Terminal command input"
-        placeholder="type help to see all available commands."
-        value={value}
-        onChange={(event) => setValue(event.target.value)}
+        aria-label={passwordPrompt?.label ?? 'Terminal command input'}
+        placeholder={passwordPrompt ? undefined : 'type help to see all available commands.'}
         onKeyDown={handleKeyDown}
       />
     </form>

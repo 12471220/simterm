@@ -5,6 +5,19 @@ import { request } from './request'
 
 type Credentials = { username: string; password: string }
 
+function userError(error: unknown): never {
+  // Never forward an Axios error containing the submitted credentials.
+  if (isAxiosError(error)) {
+    switch (error.response?.status) {
+      case 401: throw new Error('Session expired. Sign in again.')
+      case 403: throw new Error('Access denied.')
+      case 409: throw new Error('Username already exists.')
+      case 422: throw new Error('Invalid username or password.')
+    }
+  }
+  throw new Error('User service unavailable. Try again.')
+}
+
 async function requestPrincipal(config: AxiosRequestConfig): Promise<Principal | null> {
   try {
     const principal = await request<Principal | null>(config)
@@ -33,6 +46,16 @@ export const authApi = {
 
   getCurrentUser(signal?: AbortSignal) {
     return requestPrincipal({ method: 'GET', url: endpoints.me, signal })
+  },
+
+  addUser(username: string, password: string, signal: AbortSignal) {
+    return request<Principal>({
+      method: 'POST', url: endpoints.users, data: { username, password }, signal,
+    }).catch(userError)
+  },
+
+  listUsers(signal: AbortSignal) {
+    return request<Principal[]>({ method: 'GET', url: endpoints.users, signal }).catch(userError)
   },
 
   async changeRole(action: RoleAction, username: string, role: string, signal: AbortSignal) {

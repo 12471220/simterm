@@ -12,6 +12,8 @@ export type CommandContext = {
   raw: string
   /** Output sink for writing results. */
   io: TerminalIO
+  /** Read a password without retaining it in terminal output. Null means cancelled. */
+  readPassword?(label: string): Promise<string | null>
   /** Aborted when the user presses Ctrl+C or the terminal unmounts. */
   signal: AbortSignal
   /** Current user, forwarded to the access policy. */

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '@/api'
 import { executeCommand } from '../lib/commands'
 import { pickFiles } from '../lib/files/pickFiles'
@@ -20,6 +20,10 @@ const files: FileActions = {
 export function useCommandRunner() {
   const { state, dispatch, registry, principal, session, policy } = useTerminal()
   const abortRef = useRef<AbortController | null>(null)
+  const [passwordPrompt, setPasswordPrompt] = useState<{
+    label: string
+    submit(value: string): void
+  } | null>(null)
   const running = state.status === 'running'
 
   const run = useCallback(
@@ -30,6 +34,23 @@ export function useCommandRunner() {
       const controller = new AbortController()
       abortRef.current = controller
       dispatch({ type: 'setStatus', status: 'running' })
+
+      function readPassword(label: string): Promise<string | null> {
+        const { signal } = controller
+        if (signal.aborted) return Promise.resolve(null)
+        return new Promise((resolve) => {
+          const abort = () => resolve(null)
+          signal.addEventListener('abort', abort, { once: true })
+          setPasswordPrompt({
+            label,
+            submit(value) {
+              signal.removeEventListener('abort', abort)
+              setPasswordPrompt(null)
+              resolve(value)
+            },
+          })
+        })
+      }
 
       const io: TerminalIO = {
         write(chunk, kind = 'stdout') {
@@ -46,6 +67,7 @@ export function useCommandRunner() {
           raw: text,
           registry,
           io,
+          readPassword,
           signal: controller.signal,
           policy,
           principal,
@@ -68,11 +90,12 @@ export function useCommandRunner() {
     if (!controller) return
     abortRef.current = null
     controller.abort()
+    setPasswordPrompt(null)
     dispatch({ type: 'closeLine' })
     dispatch({ type: 'setStatus', status: 'idle' })
   }, [dispatch])
 
   useEffect(() => () => abortRef.current?.abort(), [])
 
-  return { run, cancel, running }
+  return { run, cancel, running, passwordPrompt }
 }

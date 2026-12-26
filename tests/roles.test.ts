@@ -22,7 +22,7 @@ function terminal(roles: string[], id = 'bob') {
 }
 
 test('registry and help contain exactly the commands granted to the current roles', async () => {
-  const common = ['help', 'clear', 'echo', 'whoami', 'ls', 'logout']
+  const common = ['help', 'clear', 'echo', 'whoami', 'adduser', 'ls', 'logout']
   const cases: [string[], string[]][] = [
     [[], []],
     [['guest'], []],
@@ -30,7 +30,7 @@ test('registry and help contain exactly the commands granted to the current role
     [['uploader'], ['upload']],
     [['downloader'], ['download']],
     [['downloader', 'uploader'], ['download', 'upload']],
-    [['downloader', 'admin'], ['upload', 'download', 'file-lock', 'rm', 'grant', 'revoke']],
+    [['downloader', 'admin'], ['upload', 'download', 'file-lock', 'rm', 'grant', 'revoke', 'listuser']],
   ]
   for (const [roles, extra] of cases) {
     const { registry, run, output } = terminal(roles)

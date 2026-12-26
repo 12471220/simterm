@@ -1,13 +1,13 @@
 import type { TerminalIO } from '../output/types'
 import type { CommandContext } from './types'
-import { parseCommand } from './parser.ts'
+import { commandEcho, parseCommand } from './parser.ts'
 
 export type ExecuteOptions = Omit<CommandContext, 'args'>
 
 export async function executeCommand(options: ExecuteOptions): Promise<void> {
   const { raw, registry, io, signal, policy, principal } = options
 
-  io.write(raw, 'command')
+  io.write(commandEcho(raw), 'command')
 
   const parsed = parseCommand(raw)
   if (!parsed) return

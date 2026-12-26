@@ -6,6 +6,7 @@ import { anonymousPrincipal, isAvailable, rolePolicy, type AccessPolicy } from '
 import { CommandRegistry } from './registry.ts'
 
 export { executeCommand, type ExecuteOptions } from './executor.ts'
+export { commandEcho } from './parser.ts'
 export { allowAllPolicy, anonymousPrincipal, isAvailable, rolePolicy, type AccessPolicy } from './policy.ts'
 export { CommandRegistry }
 export type { Command, CommandContext } from './types'
