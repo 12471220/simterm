@@ -18,6 +18,7 @@ uv run dev
 Open another terminal in `simterm/`, install the dependencies, and start the frontend.
 
 ```sh
+cp -n .env.example .env
 pnpm install --frozen-lockfile
 pnpm dev
 ```
@@ -68,7 +69,7 @@ The default limits are 20 files and 100 MiB total per batch. Configure upload li
 
 ## API and static demo
 
-[.env](.env) defines the defaults. Put local overrides in `.env.local` and restart Vite after saving. Builds use the configuration in effect at build time.
+Before the first run, copy [.env.example](.env.example) to `.env`. The `cp -n` command above preserves an existing file. Put local overrides in `.env.local` and restart Vite after saving. Builds use the configuration in effect at build time.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |

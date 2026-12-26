@@ -18,6 +18,7 @@ uv run dev
 在 `simterm/` 打开另一个终端，安装依赖并启动前端。
 
 ```sh
+cp -n .env.example .env
 pnpm install --frozen-lockfile
 pnpm dev
 ```
@@ -68,7 +69,7 @@ pnpm dev
 
 ## API 与静态演示
 
-[.env](.env) 提供默认值。本地修改写入 `.env.local`，保存后重启 Vite。构建时会使用当时的配置。
+首次运行前，将 [.env.example](.env.example) 复制为 `.env`。上面的 `cp -n` 会保留已有配置。可在 `.env.local` 中覆盖本地设置，保存后重启 Vite。构建时会使用当时的配置。
 
 | 变量 | 默认值 | 用途 |
 | --- | --- | --- |
