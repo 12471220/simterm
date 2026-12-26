@@ -1,4 +1,5 @@
-import type { CommandContext, TerminalIO } from './types'
+import type { TerminalIO } from '../output/types'
+import type { CommandContext } from './types'
 import { parseCommand } from './parser.ts'
 
 export type ExecuteOptions = Omit<CommandContext, 'args'>

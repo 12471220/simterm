@@ -1,6 +1,4 @@
-import type { Command, Principal } from './types'
-import { builtinCommands } from './builtin.ts'
-import { anonymousPrincipal, isAvailable, rolePolicy, type AccessPolicy } from './policy.ts'
+import type { Command } from './types'
 
 export class CommandRegistry {
   private readonly commands = new Map<string, Command>()
@@ -38,15 +36,4 @@ export class CommandRegistry {
     this.snapshot = [...this.commands.values()]
     for (const listener of [...this.listeners]) listener()
   }
-}
-
-export function createRegistry(
-  principal: Principal = anonymousPrincipal,
-  policy: AccessPolicy = rolePolicy,
-): CommandRegistry {
-  const registry = new CommandRegistry()
-  for (const command of builtinCommands) {
-    if (isAvailable(policy, principal, command)) registry.register(command)
-  }
-  return registry
 }

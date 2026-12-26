@@ -1,4 +1,5 @@
-import type { Command, Principal } from './types'
+import type { Principal } from '../auth/types'
+import type { Command } from './types'
 
 export type AccessPolicy = {
   canExecute(principal: Principal, command: Command): boolean

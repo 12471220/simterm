@@ -1,4 +1,5 @@
-import type { Command, FileActions, UploadedFile } from './types'
+import type { Command } from '../commands/types'
+import type { FileActions, UploadedFile } from './types'
 
 const admins = ['admin']
 

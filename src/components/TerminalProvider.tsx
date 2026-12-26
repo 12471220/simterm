@@ -1,12 +1,10 @@
 import { useMemo, useReducer } from 'react'
 import type { PropsWithChildren } from 'react'
-import type { Principal, SessionActions } from '../lib/terminal/types'
-import type { AccessPolicy } from '../lib/terminal/policy'
-import { anonymousPrincipal, rolePolicy } from '../lib/terminal/policy'
-import { createRegistry } from '../lib/terminal/registry'
-import type { CommandRegistry } from '../lib/terminal/registry'
+import type { Principal, SessionActions } from '../lib/auth/types'
+import { anonymousPrincipal, createRegistry, rolePolicy } from '../lib/commands'
+import type { AccessPolicy, CommandRegistry } from '../lib/commands'
 import { TerminalContext } from '../hooks/terminalContext'
-import { initialTerminalState, terminalReducer } from '../lib/terminal/terminalReducer'
+import { initialTerminalState, terminalReducer } from '../lib/output/reducer'
 
 type TerminalProviderProps = PropsWithChildren<{
   registry?: CommandRegistry

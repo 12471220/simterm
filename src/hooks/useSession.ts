@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/api'
-import type { Principal, RoleAction } from '../lib/terminal/types'
+import type { Principal, RoleAction } from '../lib/auth/types'
 
 export function useSession() {
   // undefined 表示正在检查 Cookie，null 表示需要登录。

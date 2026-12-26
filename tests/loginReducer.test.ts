@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { initialLoginState, loginReducer } from '../src/lib/loginReducer.ts'
+import { initialLoginState, loginReducer } from '../src/lib/auth/loginReducer.ts'
 
 test('a trimmed username leads to a password prompt that stays visible during submission', () => {
   const prompt = loginReducer(initialLoginState, { type: 'submitUsername', username: ' alice ' })

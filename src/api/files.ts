@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios'
 import { endpoints } from '../config/api'
-import type { UploadedFile } from '../lib/terminal/types'
+import type { UploadedFile } from '../lib/files/types'
 import { request, requestWithResponse } from './request'
 
 async function fileError(error: unknown): Promise<never> {

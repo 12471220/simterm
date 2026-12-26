@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { api } from '@/api'
-import { pickFiles } from '../lib/pickFiles'
-import { saveFile } from '../lib/saveFile'
-import { executeCommand } from '../lib/terminal/executor'
-import type { FileActions, TerminalIO } from '../lib/terminal/types'
+import { executeCommand } from '../lib/commands'
+import { pickFiles } from '../lib/files/pickFiles'
+import { saveFile } from '../lib/files/saveFile'
+import type { FileActions } from '../lib/files/types'
+import type { TerminalIO } from '../lib/output/types'
 import { useTerminal } from './useTerminal'
 
 const files: FileActions = {

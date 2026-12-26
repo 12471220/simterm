@@ -87,13 +87,22 @@ The static demo reads JSON from [mock/](mock/). Account login uses `demo` with n
 
 If the backend runs on port 8001, set `API_PROXY_TARGET=http://127.0.0.1:8001` in `.env.local`. If Vite changes ports, add the actual browser origin to the backend’s `SIMTERM_CORS_ORIGINS`. When deploying `dist/`, configure the web server to forward `/api` to FastAPI or set `VITE_API_BASE_URL` to the full API URL before building.
 
+## Frontend directories
+
+| Directory | Responsibilities |
+| --- | --- |
+| [src/lib/commands/](src/lib/commands/) | Parsing, access policy, registry, execution, and common commands. [index.ts](src/lib/commands/index.ts) collects command groups and registers permitted commands |
+| [src/lib/auth/](src/lib/auth/) | Login state, identity and session types, and account and role commands |
+| [src/lib/files/](src/lib/files/) | File types, file commands, and browser file selection and saving |
+| [src/lib/output/](src/lib/output/) | Terminal status, output lines, and merging streamed chunks |
+
 ## Testing and building
 
 | Command | Purpose |
 | --- | --- |
-| `node --test tests/*.test.ts` | Run automated tests for login state, logout, role commands, and file commands |
+| `pnpm test` | Run the automated tests with `node --test tests/*.test.ts` |
 | `pnpm lint` | Run ESLint across the project |
 | `pnpm build` | Run TypeScript checks and build into `dist/` |
 | `pnpm preview` | Preview the latest build locally |
 
-`pnpm test` currently runs the experimental script in `src/_test/_test.tsx`. Project tests live in [tests/](tests/). See [AGENTS.md](AGENTS.md) for development conventions and instructions for adding commands.
+Project tests live in [tests/](tests/). See [AGENTS.md](AGENTS.md) for development conventions and instructions for adding commands.

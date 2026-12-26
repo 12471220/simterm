@@ -87,13 +87,22 @@ VITE_USE_MOCK=true
 
 如果后端改用 8001 端口，在 `.env.local` 设置 `API_PROXY_TARGET=http://127.0.0.1:8001`。如果 Vite 换了端口，在后端 `SIMTERM_CORS_ORIGINS` 中加入实际的浏览器来源。部署 `dist/` 时，由站点服务器将 `/api` 转发给 FastAPI，或在构建前设置完整的 `VITE_API_BASE_URL`。
 
+## 前端目录
+
+| 目录 | 职责 |
+| --- | --- |
+| [src/lib/commands/](src/lib/commands/) | 解析、权限策略、注册表、执行器和通用命令。[index.ts](src/lib/commands/index.ts) 汇总各组命令并按权限注册 |
+| [src/lib/auth/](src/lib/auth/) | 登录状态、身份和会话类型、账号及角色命令 |
+| [src/lib/files/](src/lib/files/) | 文件类型、文件命令、浏览器文件选择和保存 |
+| [src/lib/output/](src/lib/output/) | 终端运行状态、输出行和分段输出合并 |
+
 ## 测试与构建
 
 | 命令 | 用途 |
 | --- | --- |
-| `node --test tests/*.test.ts` | 运行登录状态、登出、角色和文件命令的自动化测试 |
+| `pnpm test` | 使用 `node --test tests/*.test.ts` 运行自动化测试 |
 | `pnpm lint` | 对整个项目运行 ESLint |
 | `pnpm build` | 运行 TypeScript 检查并构建到 `dist/` |
 | `pnpm preview` | 本地预览上一次构建 |
 
-`pnpm test` 当前执行 `src/_test/_test.tsx` 中的实验脚本。项目测试位于 [tests/](tests/)。开发约定和新增命令的步骤见 [AGENTS.md](AGENTS.md)。
+项目测试位于 [tests/](tests/)。开发约定和新增命令的步骤见 [AGENTS.md](AGENTS.md)。

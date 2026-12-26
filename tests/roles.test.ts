@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { executeCommand } from '../src/lib/terminal/executor.ts'
-import { rolePolicy } from '../src/lib/terminal/policy.ts'
-import { createRegistry } from '../src/lib/terminal/registry.ts'
-import type { SessionActions } from '../src/lib/terminal/types.ts'
+import { createRegistry, executeCommand, rolePolicy } from '../src/lib/commands/index.ts'
+import type { SessionActions } from '../src/lib/auth/types.ts'
 
 function terminal(roles: string[], id = 'bob') {
   const output: string[] = []

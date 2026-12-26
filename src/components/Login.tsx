@@ -1,6 +1,6 @@
 import { useRef, type SubmitEvent } from 'react'
 import { useLogin } from '../hooks/useLogin'
-import type { Principal } from '../lib/terminal/types'
+import type { Principal } from '../lib/auth/types'
 
 const prompts = {
   username: 'simterm login:',

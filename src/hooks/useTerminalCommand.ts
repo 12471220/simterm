@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { isAvailable } from '../lib/terminal/policy'
-import type { Command } from '../lib/terminal/types'
+import { isAvailable, type Command } from '../lib/commands'
 import { useTerminal } from './useTerminal'
 
 /** 在组件挂载期间动态注册一个命令，卸载时自动注销 */

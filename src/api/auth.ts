@@ -1,6 +1,6 @@
 import { isAxiosError, type AxiosRequestConfig } from 'axios'
 import { endpoints } from '../config/api'
-import type { Principal, RoleAction } from '../lib/terminal/types'
+import type { Principal, RoleAction } from '../lib/auth/types'
 import { request } from './request'
 
 type Credentials = { username: string; password: string }

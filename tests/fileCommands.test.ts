@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { executeCommand } from '../src/lib/terminal/executor.ts'
-import { rolePolicy } from '../src/lib/terminal/policy.ts'
-import { createRegistry } from '../src/lib/terminal/registry.ts'
-import type { FileActions, UploadedFile } from '../src/lib/terminal/types.ts'
+import { createRegistry, executeCommand, rolePolicy } from '../src/lib/commands/index.ts'
+import type { FileActions, UploadedFile } from '../src/lib/files/types.ts'
 
 const entry: UploadedFile = {
   id: 17, name: 'notes 1.txt', size: 3, uploaded_by: 'alice', uploaded_at: 1735689600, is_lock: false,

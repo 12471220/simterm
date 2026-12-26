@@ -1,7 +1,7 @@
 import { useReducer } from 'react'
 import { api } from '@/api'
-import { initialLoginState, loginReducer } from '../lib/loginReducer'
-import type { Principal } from '../lib/terminal/types'
+import { initialLoginState, loginReducer } from '../lib/auth/loginReducer'
+import type { Principal } from '../lib/auth/types'
 
 export function useLogin(onLogin: (principal: Principal) => void) {
   const [state, dispatch] = useReducer(loginReducer, initialLoginState)

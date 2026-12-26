@@ -1,8 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { executeCommand, type ExecuteOptions } from '../src/lib/terminal/executor.ts'
-import { allowAllPolicy } from '../src/lib/terminal/policy.ts'
-import { createRegistry } from '../src/lib/terminal/registry.ts'
+import { allowAllPolicy, createRegistry, executeCommand, type ExecuteOptions } from '../src/lib/commands/index.ts'
 
 function terminal() {
   const output: string[] = []
