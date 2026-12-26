@@ -48,6 +48,12 @@
   gap: 8px;
 }
 
+/* Keep keyboard focus on the input so Ctrl+C can cancel a transfer. */
+.terminal-input-form--hidden {
+  height: 0;
+  overflow: hidden;
+}
+
 .terminal-input {
   min-width: 0;
   flex: 1;

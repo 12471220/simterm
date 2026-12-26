@@ -52,6 +52,18 @@ function formatList(entries: UploadedFile[]) {
   ]
 }
 
+function formatBytes(bytes: number) {
+  if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MiB`
+  if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KiB`
+  return `${bytes} B`
+}
+
+function formatProgress(loaded: number, total?: number) {
+  if (!total) return formatBytes(loaded)
+  const percent = Math.min(100, Math.floor(loaded / total * 100))
+  return `${percent}% (${formatBytes(loaded)} / ${formatBytes(total)})`
+}
+
 const upload: Command = {
   name: 'upload',
   description: 'Choose files to upload (uploader or admin)',
@@ -62,8 +74,13 @@ const upload: Command = {
     const selection = await service.pickFiles(signal)
     if (!selection.length || signal.aborted) return
     const count = selection.length
-    io.write(`Uploading ${count} ${count === 1 ? 'file' : 'files'}...\n`, 'system')
-    const uploaded = await service.uploadFiles(selection, signal)
+    const label = `Uploading ${count} ${count === 1 ? 'file' : 'files'}`
+    if (io.writeProgress) io.writeProgress(`${label}...`)
+    else io.write(`${label}...\n`, 'system')
+    const uploaded = await service.uploadFiles(selection, signal, ({ loaded, total }) => {
+      const waiting = total && loaded >= total ? ' · Waiting for server confirmation...' : ''
+      io.writeProgress?.(`${label} ${formatProgress(loaded, total)}${waiting}`)
+    })
     for (const file of uploaded) {
       io.write(`Uploaded ${file.name} (ID ${file.id}, ${file.size} bytes)\n`)
     }
@@ -123,10 +140,14 @@ const download: Command = {
     const target = raw.trim().slice(download.name.length).trim()
     const id = await resolveFileId(download.name, target, service, signal)
     if (signal.aborted) return
-    const file = await service.downloadFile(id, signal)
+    const label = `Downloading file ID ${id}`
+    io.writeProgress?.(`${label}...`)
+    const file = await service.downloadFile(id, signal, ({ loaded, total }) => {
+      io.writeProgress?.(`${label} ${formatProgress(loaded, total)}`)
+    })
     if (signal.aborted) return
     service.saveFile(file)
-    io.write(`Download started: ${file.name} (ID ${id})\n`)
+    io.write(`Downloaded ${file.name} (ID ${id})\n`)
   },
 }
 

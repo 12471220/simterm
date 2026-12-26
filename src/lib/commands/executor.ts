@@ -27,6 +27,9 @@ export async function executeCommand(options: ExecuteOptions): Promise<void> {
       if (signal.aborted) return
       io.write(chunk, kind)
     },
+    writeProgress: io.writeProgress ? (text) => {
+      if (!signal.aborted) io.writeProgress?.(text)
+    } : undefined,
     writeTable: io.writeTable ? (rows) => {
       if (!signal.aborted) io.writeTable?.(rows)
     } : undefined,

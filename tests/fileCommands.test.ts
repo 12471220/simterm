@@ -9,6 +9,7 @@ const entry: UploadedFile = {
 
 function terminal(role: string, entries: UploadedFile[] = [entry], writeTable?: (rows: string[][]) => void) {
   const output: string[] = []
+  const progress: string[] = []
   const removed: number[] = []
   const downloads: number[] = []
   const saved: File[] = []
@@ -40,10 +41,11 @@ function terminal(role: string, entries: UploadedFile[] = [entry], writeTable?: 
       write(text, kind) {
         if (kind !== 'command') output.push(text)
       },
+      writeProgress(text) { progress.push(text) },
       clear() {},
     },
   })
-  return { run, output, removed, downloads, saved, locks, files, controller }
+  return { run, output, progress, removed, downloads, saved, locks, files, controller }
 }
 
 test('guest can list metadata including other users, with a clear empty state', async () => {
@@ -67,21 +69,40 @@ test('read-only roles cannot open the picker or remove a file', async () => {
 })
 
 test('upload passes all selected files and the command signal to one request', async () => {
-  const { run, files, controller, output } = terminal('uploader')
+  const { run, files, controller, output, progress } = terminal('uploader')
   const chosen = [new File(['abc'], entry.name), new File([], '空.txt')]
   files.pickFiles = async () => chosen
   const uploads: File[][] = []
-  files.uploadFiles = async (selection, signal) => {
+  files.uploadFiles = async (selection, signal, onProgress) => {
     assert.equal(signal, controller.signal)
     uploads.push(selection)
+    onProgress?.({ loaded: 256, total: 512 })
+    onProgress?.({ loaded: 512, total: 512 })
+    assert.deepEqual(output, [])
     return [entry, { ...entry, id: 18, name: '空.txt', size: 0 }]
   }
   await run('upload')
   assert.deepEqual(uploads, [chosen])
-  assert.deepEqual(output.slice(1), [
+  assert.deepEqual(progress, [
+    'Uploading 2 files...',
+    'Uploading 2 files 50% (256 B / 512 B)',
+    'Uploading 2 files 100% (512 B / 512 B) · Waiting for server confirmation...',
+  ])
+  assert.deepEqual(output, [
     'Uploaded notes 1.txt (ID 17, 3 bytes)\n',
     'Uploaded 空.txt (ID 18, 0 bytes)\n',
   ])
+})
+
+test('a completed request body can still fail on the server', async () => {
+  const { run, files, output } = terminal('uploader')
+  files.pickFiles = async () => [new File(['abc'], entry.name)]
+  files.uploadFiles = async (_selection, _signal, onProgress) => {
+    onProgress?.({ loaded: 512, total: 512 })
+    throw new Error('Could not store files')
+  }
+  await run('upload')
+  assert.deepEqual(output, ['Could not store files'])
 })
 
 test('cancelling the picker or interrupting selection skips the upload', async () => {
@@ -158,6 +179,31 @@ test('downloader can download by exact name and ID and save the server file', as
   assert.equal(await saved[0].text(), 'abc')
 })
 
+test('download reports bytes with or without a total before saving the server file', async () => {
+  const { run, files, output, progress, saved } = terminal('downloader')
+  const started = Promise.withResolvers<void>()
+  const response = Promise.withResolvers<File>()
+  files.downloadFile = (_id, _signal, onProgress) => {
+    onProgress?.({ loaded: 1024 })
+    onProgress?.({ loaded: 2048, total: 8192 })
+    started.resolve()
+    return response.promise
+  }
+  const command = run('download --id 17')
+  await started.promise
+  assert.deepEqual(progress, [
+    'Downloading file ID 17...',
+    'Downloading file ID 17 1.0 KiB',
+    'Downloading file ID 17 25% (2.0 KiB / 8.0 KiB)',
+  ])
+  assert.deepEqual(saved, [])
+  assert.deepEqual(output, [])
+  response.resolve(new File(['abc'], entry.name))
+  await command
+  assert.equal(saved.length, 1)
+  assert.deepEqual(output, ['Downloaded notes 1.txt (ID 17)\n'])
+})
+
 test('ls shows locks, name lookup blocks locked downloads and deletion, and unlock is explicit', async () => {
   const { run, locks, downloads, removed, output } = terminal('admin', [{ ...entry, is_lock: true }])
   await run('ls')
@@ -189,16 +235,18 @@ test('ambiguous names, missing files and invalid selectors never download or cha
 })
 
 test('download errors and cancellation never trigger a browser save', async () => {
-  const { run, files, saved, output, controller } = terminal('admin')
+  const { run, files, saved, output, progress, controller } = terminal('admin')
   files.downloadFile = async () => { throw new Error('File is locked') }
   await run('download --id 17')
-  files.downloadFile = async () => {
+  files.downloadFile = async (_id, _signal, onProgress) => {
     controller.abort()
+    onProgress?.({ loaded: 3, total: 3 })
     return new File([], entry.name)
   }
   await run('download --id 17')
   assert.deepEqual(saved, [])
   assert.deepEqual(output, ['File is locked'])
+  assert.deepEqual(progress, ['Downloading file ID 17...', 'Downloading file ID 17...'])
 })
 
 test('interrupting name resolution skips the download or lock request', async () => {

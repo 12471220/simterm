@@ -5,6 +5,7 @@ export type TerminalStatus = 'idle' | 'running'
 export type TerminalState = {
   lines: OutputLine[]
   status: TerminalStatus
+  progress: string | null
   openLineId: string | null
   nextId: number
 }
@@ -12,6 +13,7 @@ export type TerminalState = {
 export type TerminalAction =
   | { type: 'appendLine'; kind: OutputKind; text: string; rows?: string[][] }
   | { type: 'writeChunk'; kind: OutputKind; chunk: string }
+  | { type: 'writeProgress'; text: string }
   | { type: 'closeLine' }
   | { type: 'clear' }
   | { type: 'setStatus'; status: TerminalStatus }
@@ -19,6 +21,7 @@ export type TerminalAction =
 export const initialTerminalState: TerminalState = {
   lines: [],
   status: 'idle',
+  progress: null,
   openLineId: null,
   nextId: 1,
 }
@@ -74,11 +77,15 @@ export function terminalReducer(state: TerminalState, action: TerminalAction): T
       }
     case 'writeChunk':
       return writeChunk(state, action.kind, action.chunk)
+    case 'writeProgress':
+      return state.status === 'running' && state.progress !== action.text
+        ? { ...state, progress: action.text }
+        : state
     case 'closeLine':
       return state.openLineId === null ? state : { ...state, openLineId: null }
     case 'clear':
-      return { ...state, lines: [], openLineId: null }
+      return { ...state, lines: [], progress: null, openLineId: null }
     case 'setStatus':
-      return state.status === action.status ? state : { ...state, status: action.status }
+      return state.status === action.status ? state : { ...state, status: action.status, progress: null }
   }
 }

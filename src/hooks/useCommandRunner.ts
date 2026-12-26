@@ -57,6 +57,9 @@ export function useCommandRunner() {
           if (controller.signal.aborted) return
           dispatch({ type: 'writeChunk', kind, chunk })
         },
+        writeProgress(text) {
+          dispatch({ type: 'writeProgress', text })
+        },
         writeTable(rows) {
           if (controller.signal.aborted) return
           const text = rows.map(row => row.join('  ')).join('\n')

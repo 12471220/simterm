@@ -8,12 +8,13 @@ type OutputViewProps = {
 
 export function OutputView({ scrollRef }: OutputViewProps) {
   const { state } = useTerminal()
-  const { lines } = state
+  const { lines, progress } = state
+  const showingProgress = progress !== null
 
   useLayoutEffect(() => {
     const container = scrollRef.current
     if (container) container.scrollTop = container.scrollHeight
-  }, [lines, scrollRef])
+  }, [lines, showingProgress, scrollRef])
 
   return (
     <div className="terminal-output">
@@ -39,6 +40,7 @@ export function OutputView({ scrollRef }: OutputViewProps) {
           )}
         </div>
       ))}
+      {showingProgress && <div className="terminal-line terminal-line--system">{progress}</div>}
     </div>
   )
 }

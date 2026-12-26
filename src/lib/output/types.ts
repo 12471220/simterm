@@ -13,6 +13,8 @@ export type OutputLine = {
 export type TerminalIO = {
   /** Append a chunk of text; partial lines are merged until a newline arrives. */
   write(chunk: string, kind?: OutputKind): void
+  /** Replace the current status while a command is running. */
+  writeProgress?(text: string): void
   /** Remove all lines from the output area. */
   writeTable?(rows: string[][]): void
   clear(): void

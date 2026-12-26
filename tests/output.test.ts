@@ -33,3 +33,19 @@ test('closing a line separates commands and clearing output preserves execution 
   assert.equal(cleared.openLineId, null)
   assert.equal(cleared.status, 'running')
 })
+
+test('progress replaces the active status without adding to history and clears on idle', () => {
+  const state = render(
+    { type: 'setStatus', status: 'running' },
+    { type: 'writeChunk', kind: 'command', chunk: 'download --id 17' },
+    { type: 'writeProgress', text: 'Downloading 10%' },
+    { type: 'writeProgress', text: 'Downloading 70%' },
+  )
+  assert.deepEqual(state.lines.map(line => line.text), ['download --id 17'])
+  assert.equal(state.progress, 'Downloading 70%')
+  assert.equal(terminalReducer(state, { type: 'clear' }).progress, null)
+
+  const idle = terminalReducer(state, { type: 'setStatus', status: 'idle' })
+  assert.equal(idle.progress, null)
+  assert.equal(terminalReducer(idle, { type: 'writeProgress', text: 'Downloading 100%' }), idle)
+})

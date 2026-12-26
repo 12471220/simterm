@@ -8,8 +8,9 @@ type InputLineProps = {
 }
 
 export function InputLine({ inputRef }: InputLineProps) {
-  const { dispatch } = useTerminal()
+  const { state, dispatch } = useTerminal()
   const { run, cancel, running, passwordPrompt } = useCommandRunner()
+  const hidePrompt = state.progress !== null && !passwordPrompt
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -45,8 +46,11 @@ export function InputLine({ inputRef }: InputLineProps) {
   }
 
   return (
-    <form className="terminal-input-form" onSubmit={handleSubmit}>
-      <span className="terminal-prompt">{passwordPrompt?.label ?? '$'}</span>
+    <form
+      className={hidePrompt ? 'terminal-input-form terminal-input-form--hidden' : 'terminal-input-form'}
+      onSubmit={handleSubmit}
+    >
+      {!hidePrompt && <span className="terminal-prompt">{passwordPrompt?.label ?? '$'}</span>}
       <input
         key={passwordPrompt?.label ?? 'command'}
         ref={inputRef}
@@ -57,6 +61,8 @@ export function InputLine({ inputRef }: InputLineProps) {
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}
+        readOnly={hidePrompt}
+        tabIndex={hidePrompt ? -1 : undefined}
         aria-label={passwordPrompt?.label ?? 'Terminal command input'}
         placeholder={passwordPrompt ? undefined : 'type help to see all available commands.'}
         onKeyDown={handleKeyDown}
