@@ -7,7 +7,7 @@ const entry: UploadedFile = {
   id: 17, name: 'notes 1.txt', size: 3, uploaded_by: 'alice', uploaded_at: 1735689600, is_lock: false,
 }
 
-function terminal(role: string, entries: UploadedFile[] = [entry]) {
+function terminal(role: string, entries: UploadedFile[] = [entry], writeTable?: (rows: string[][]) => void) {
   const output: string[] = []
   const removed: number[] = []
   const downloads: number[] = []
@@ -36,6 +36,7 @@ function terminal(role: string, entries: UploadedFile[] = [entry]) {
     raw, files, registry, signal: controller.signal, principal,
     policy: rolePolicy,
     io: {
+      writeTable,
       write(text, kind) {
         if (kind !== 'command') output.push(text)
       },
@@ -48,7 +49,7 @@ function terminal(role: string, entries: UploadedFile[] = [entry]) {
 test('guest can list metadata including other users, with a clear empty state', async () => {
   const guest = terminal('guest')
   await guest.run('ls')
-  assert.match(guest.output.join(''), /17\s+3\s+alice\s+2025-01-01 00:00:00\s+no\s+notes 1.txt/)
+  assert.match(guest.output.join(''), /ID\s+NAME\s+LOCKED\s+UPDATED \(UTC\+8\)\s+UPLOADER\n17\s+notes 1\.txt\s+no\s+2025-01-01 08:00:00\s+alice/)
   const empty = terminal('guest', [])
   await empty.run('ls')
   assert.deepEqual(empty.output, ['No files.\n'])
@@ -160,7 +161,7 @@ test('downloader can download by exact name and ID and save the server file', as
 test('ls shows locks, name lookup blocks locked downloads and deletion, and unlock is explicit', async () => {
   const { run, locks, downloads, removed, output } = terminal('admin', [{ ...entry, is_lock: true }])
   await run('ls')
-  assert.match(output[0], /LOCKED.*\n.*yes\s+notes 1.txt/)
+  assert.match(output[0], /notes 1\.txt\s+yes\s+2025-01-01 08:00:00\s+alice/)
   await run('download notes 1.txt')
   await run('rm notes 1.txt')
   assert.deepEqual(output.slice(1), ['File is locked', 'File is locked'])
@@ -209,5 +210,23 @@ test('interrupting name resolution skips the download or lock request', async ()
     }
     await run(`${command} notes 1.txt`)
     assert.deepEqual([downloads, locks, output], [[], [], []])
+  }
+})
+
+test('ls limits long names and aligns the lock column for wide characters', async () => {
+  let rows: string[][] = []
+  const { run } = terminal('guest', [
+    { ...entry, name: 'a'.repeat(60) + '.txt' },
+    { ...entry, name: '文'.repeat(60) + '.txt' },
+    { ...entry, name: '👩‍💻'.repeat(60) + '.txt' },
+    entry,
+  ], table => { rows = table })
+  await run('ls')
+  assert.deepEqual(rows.map(row => row[1]), [
+    'NAME', 'a'.repeat(15) + '…aaaa.txt', '文'.repeat(7) + '…文文.txt',
+    '👩‍💻'.repeat(7) + '…👩‍💻👩‍💻.txt', entry.name,
+  ])
+  for (const row of rows.slice(1)) {
+    assert.deepEqual(row.slice(2), ['no', '2025-01-01 08:00:00', 'alice'])
   }
 })

@@ -44,7 +44,7 @@ pnpm dev
 | `echo hello world` | 逐词输出参数 |
 | `clear` | 清空终端输出 |
 | `upload` | 打开本地文件选择器，支持多选。取消选择不会发起上传 |
-| `ls` | 按 ID 倒序列出全部未删除文件，显示字节数、上传者、UTC 时间、锁定状态（`LOCKED`）和原文件名 |
+| `ls` | 按 ID 倒序列出全部未删除文件，依次显示 ID、原文件名、锁定状态、上传时间（`UPDATED (UTC+8)`）和上传者 |
 | `download "notes 1.txt"` 或 `download --id 17` | 通过浏览器按原文件名下载 |
 | `file-lock "notes 1.txt"` 或 `file-lock --id 17` | 锁定文件，禁止下载和删除 |
 | `file-lock --unlock "notes 1.txt"` 或 `file-lock --unlock --id 17` | 解锁文件 |

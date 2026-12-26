@@ -57,6 +57,11 @@ export function useCommandRunner() {
           if (controller.signal.aborted) return
           dispatch({ type: 'writeChunk', kind, chunk })
         },
+        writeTable(rows) {
+          if (controller.signal.aborted) return
+          const text = rows.map(row => row.join('  ')).join('\n')
+          dispatch({ type: 'appendLine', kind: 'stdout', text, rows })
+        },
         clear() {
           dispatch({ type: 'clear' })
         },

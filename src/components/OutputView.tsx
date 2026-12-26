@@ -19,7 +19,17 @@ export function OutputView({ scrollRef }: OutputViewProps) {
     <div className="terminal-output">
       {lines.map((line) => (
         <div key={line.id} className={`terminal-line terminal-line--${line.kind}`}>
-          {line.kind === 'command' ? (
+          {line.rows ? (
+            <div className="terminal-table">
+              {line.rows.map((row, index) => (
+                <div className="terminal-row" key={index}>
+                  {row.map((cell, column) => (
+                    <span key={column} dir="auto">{cell}</span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ) : line.kind === 'command' ? (
             <>
               <span className="terminal-prompt">$ </span>
               {line.text}

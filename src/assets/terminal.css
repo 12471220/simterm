@@ -66,3 +66,22 @@
 .terminal-input[type="password"] {
   color: transparent;
 }
+
+.terminal-table {
+  display: grid;
+  grid-template-columns: max-content fit-content(24ch) repeat(3, max-content);
+  column-gap: 2ch;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.terminal-row {
+  display: contents;
+}
+
+.terminal-row > :nth-child(2) {
+  min-width: 0;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

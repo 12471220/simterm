@@ -8,24 +8,48 @@ function fileService(files?: FileActions): FileActions {
   return files
 }
 
+const nameWidth = 24
+const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+// calculate the width of the character
+function cellWidth(char: string) {
+  return /[\p{Script=Han}\p{Script=Hangul}\p{Script=Hiragana}\p{Script=Katakana}\p{Emoji_Presentation}\uff01-\uff60]/u.test(char) ? 2 : 1
+}
+
+function displayName(name: string) {
+  const chars = Array.from(segmenter.segment(name.replace(/[\r\n\t]/g, ' ')), part => part.segment)
+  const width = chars.reduce((sum, char) => sum + cellWidth(char), 0)
+  if (width <= nameWidth) return chars.join('')
+
+  // Keep the end of the filename visible, including common extensions.
+  let tail = ''
+  let used = 0
+  for (const char of chars.reverse()) {
+    if (used + cellWidth(char) > 8) break
+    tail = char + tail
+    used += cellWidth(char)
+  }
+  let head = ''
+  used += 1 // for `...`
+  for (const char of chars.reverse()) {
+    if (used + cellWidth(char) > nameWidth) break
+    head += char
+    used += cellWidth(char)
+  }
+  return head + '…' + tail
+}
+
 function formatList(entries: UploadedFile[]) {
-  const rows = [
-    ['ID', 'BYTES', 'UPLOADER', 'UPLOADED (UTC)', 'LOCKED', 'NAME'],
-    ...entries.map(({ id, size, uploaded_by, uploaded_at, is_lock, name }) => [
+  return [
+    ['ID', 'NAME', 'LOCKED', 'UPDATED (UTC+8)', 'UPLOADER'],
+    ...entries.map(({ id, name, is_lock, uploaded_at, uploaded_by }) => [
       String(id),
-      String(size),
-      uploaded_by,
-      new Date(uploaded_at * 1000).toISOString().slice(0, 19).replace('T', ' '),
+      displayName(name),
       is_lock ? 'yes' : 'no',
-      name,
+      new Date((uploaded_at + 8 * 3600) * 1000).toISOString().slice(0, 19).replace('T', ' '),
+      uploaded_by,
     ]),
   ]
-  const widths = rows[0].slice(0, -1).map((_, i) =>
-    rows.reduce((max, row) => Math.max(max, row[i].length), 0),
-  )
-  return rows.map((row) =>
-    row.map((cell, i) => cell.padEnd(widths[i] ?? 0)).join('  '),
-  ).join('\n')
 }
 
 const upload: Command = {
@@ -52,7 +76,10 @@ const ls: Command = {
   async execute({ args, io, files, signal }) {
     if (args.length) throw new Error('Usage: ls')
     const entries = await fileService(files).listFiles(signal)
-    io.write(entries.length ? formatList(entries) + '\n' : 'No files.\n')
+    if (!entries.length) return io.write('No files.\n')
+    const rows = formatList(entries)
+    if (io.writeTable) io.writeTable(rows)
+    else io.write(rows.map(row => row.join('  ')).join('\n') + '\n')
   },
 }
 

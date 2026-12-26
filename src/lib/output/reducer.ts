@@ -10,7 +10,7 @@ export type TerminalState = {
 }
 
 export type TerminalAction =
-  | { type: 'appendLine'; kind: OutputKind; text: string }
+  | { type: 'appendLine'; kind: OutputKind; text: string; rows?: string[][] }
   | { type: 'writeChunk'; kind: OutputKind; chunk: string }
   | { type: 'closeLine' }
   | { type: 'clear' }
@@ -68,7 +68,7 @@ export function terminalReducer(state: TerminalState, action: TerminalAction): T
     case 'appendLine':
       return {
         ...state,
-        lines: [...state.lines, { id: String(state.nextId), kind: action.kind, text: action.text }],
+        lines: [...state.lines, { id: String(state.nextId), kind: action.kind, text: action.text, ...(action.rows && { rows: action.rows }) }],
         nextId: state.nextId + 1,
         openLineId: null,
       }
