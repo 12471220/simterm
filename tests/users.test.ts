@@ -21,7 +21,7 @@ function terminal(roles = ['admin']) {
   return { session, controller, output, prompts, run }
 }
 
-test('adduser echoes the quoted username and preserves password whitespace without logging it', async () => {
+test('useradd echoes the quoted username and preserves password whitespace without logging it', async () => {
   const { run, session, controller, output, prompts } = terminal()
   const password = ' private text '
   session.addUser = async (username, value, signal) => {
@@ -30,9 +30,9 @@ test('adduser echoes the quoted username and preserves password whitespace witho
     assert.equal(signal, controller.signal)
     return { id: username, roles: [] }
   }
-  await run('adduser "Alice Chen"', [password, password])
+  await run('useradd "Alice Chen"', [password, password])
   assert.deepEqual(prompts, ['Password for Alice Chen:', 'Confirm password:'])
-  assert.deepEqual(output, ['adduser "Alice Chen"', 'Created user Alice Chen.\n'])
+  assert.deepEqual(output, ['useradd "Alice Chen"', 'Created user Alice Chen.\n'])
 })
 
 test('invalid, mismatched or cancelled input never creates a user or echoes passwords', async () => {
@@ -42,14 +42,14 @@ test('invalid, mismatched or cancelled input never creates a user or echoes pass
     called = true
     return { id: 'unexpected', roles: [] }
   }
-  await run('adduser')
-  await run('adduser alice private-text')
-  await run('adduser Guest')
+  await run('useradd')
+  await run('useradd alice private-text')
+  await run('useradd Guest')
   assert.deepEqual(prompts, [])
-  await run('adduser alice', [''])
-  await run('adduser alice', ['private-text', 'wrong'])
-  await run('adduser alice', [null])
-  await run('adduser alice', ['private-text', null])
+  await run('useradd alice', [''])
+  await run('useradd alice', ['private-text', 'wrong'])
+  await run('useradd alice', [null])
+  await run('useradd alice', ['private-text', null])
   assert.equal(called, false)
   assert.ok(output.includes('Password cannot be empty.'))
   assert.ok(output.includes('Passwords do not match.'))
@@ -59,36 +59,84 @@ test('invalid, mismatched or cancelled input never creates a user or echoes pass
 test('duplicate usernames are reported without exposing password input', async () => {
   const { run, session, output } = terminal()
   session.addUser = async () => { throw new Error('Username already exists.') }
-  await run('adduser alice', ['private-text', 'private-text'])
-  assert.deepEqual(output, ['adduser alice', 'Username already exists.'])
+  await run('useradd alice', ['private-text', 'private-text'])
+  assert.deepEqual(output, ['useradd alice', 'Username already exists.'])
 })
 
-test('listuser shows accounts with all or no roles and handles errors', async () => {
+test('userlist shows accounts with all or no roles and handles errors', async () => {
   const { run, session, output, controller } = terminal()
   session.listUsers = async (signal) => {
     assert.equal(signal, controller.signal)
     return [{ id: 'alice', roles: [] }, { id: 'operator', roles: ['admin', 'downloader'] }]
   }
-  await run('listuser')
+  await run('userlist')
   assert.equal(output.at(-1), 'alice\noperator, [admin, downloader]\n')
-  await run('listuser extra')
-  assert.equal(output.at(-1), 'Usage: listuser')
+  await run('userlist extra')
+  assert.equal(output.at(-1), 'Usage: userlist')
   session.listUsers = async () => { throw new Error('Admin permission required.') }
-  await run('listuser')
+  await run('userlist')
   assert.equal(output.at(-1), 'Admin permission required.')
 })
 
-test('guests and non-admins can register, but cannot enumerate users', async () => {
+test('guests and non-admins can register, but cannot list or delete users', async () => {
   for (const roles of [[], ['guest'], ['downloader', 'uploader']]) {
     const { run, session, prompts, output } = terminal(roles)
     session.addUser = async username => ({ id: username, roles: [] })
-    await run('adduser A', ['example', 'example'])
-    await run('listuser')
+    await run('useradd A', ['example', 'example'])
+    await run('userlist')
+    await run('userdel A')
     assert.deepEqual(prompts, ['Password for A:', 'Confirm password:'])
     assert.deepEqual(output, [
-      'adduser A', 'Created user A.\n', 'listuser', 'listuser: command not found',
+      'useradd A', 'Created user A.\n', 'userlist', 'userlist: command not found',
+      'userdel A', 'userdel: command not found',
     ])
   }
+})
+
+test('userdel accepts one exact username and reports server errors', async () => {
+  const { run, session, controller, output } = terminal()
+  const deleted: string[] = []
+  session.deleteUser = async (username, signal) => {
+    assert.equal(signal, controller.signal)
+    if (username === 'missing') throw new Error('User not found.')
+    deleted.push(username)
+  }
+  for (const invalid of ['userdel', 'userdel " "', 'userdel a b', 'userdel "alice" extra']) {
+    await run(invalid)
+    assert.equal(output.at(-1), 'Usage: userdel <username>')
+  }
+  await run('userdel Guest')
+  assert.equal(output.at(-1), 'Guest is reserved.')
+  await run('userdel operator')
+  assert.equal(output.at(-1), 'You cannot delete your own account.')
+  await run('userdel missing')
+  assert.equal(output.at(-1), 'User not found.')
+  await run('userdel "Alice 陈/+&?"')
+  assert.equal(output.at(-1), 'Deleted user Alice 陈/+&?.\n')
+  await run('userdel "Li ""Kai"""')
+  assert.deepEqual(deleted, ['Alice 陈/+&?', 'Li "Kai"'])
+})
+
+test('userdel respects cancellation before and during the request', async () => {
+  const { run, session, controller, output } = terminal()
+  const calls: string[] = []
+  session.deleteUser = async username => {
+    calls.push(username)
+    controller.abort()
+  }
+  await run('userdel alice')
+  await run('userdel bob')
+  assert.deepEqual(calls, ['alice'])
+  assert.deepEqual(output, ['userdel alice', 'userdel bob'])
+})
+
+test('old account commands are unregistered and mistyped passwords stay out of history', async () => {
+  const { run, output } = terminal()
+  await run('adduser alice private-text')
+  await run('listuser')
+  assert.deepEqual(output, [
+    'adduser', 'adduser: command not found', 'listuser', 'listuser: command not found',
+  ])
 })
 
 test('interruption during submission suppresses the completion message', async () => {
@@ -97,6 +145,6 @@ test('interruption during submission suppresses the completion message', async (
     controller.abort()
     return { id: 'alice', roles: [] }
   }
-  await run('adduser alice', ['example', 'example'])
-  assert.deepEqual(output, ['adduser alice'])
+  await run('useradd alice', ['example', 'example'])
+  assert.deepEqual(output, ['useradd alice'])
 })

@@ -11,5 +11,6 @@ export type SessionActions = {
   refresh?(signal: AbortSignal): Promise<Principal | null>
   addUser?(username: string, password: string, signal: AbortSignal): Promise<Principal>
   listUsers?(signal: AbortSignal): Promise<Principal[]>
+  deleteUser?(username: string, signal: AbortSignal): Promise<void>
   changeRole?(action: RoleAction, username: string, role: string, signal: AbortSignal): Promise<Principal>
 }

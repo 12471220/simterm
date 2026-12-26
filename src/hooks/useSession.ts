@@ -59,6 +59,13 @@ export function useSession() {
   return {
     principal,
     signIn: setPrincipal,
-    session: { logout: signOut, refresh, changeRole, addUser: api.addUser, listUsers: api.listUsers },
+    session: {
+      logout: signOut,
+      refresh,
+      changeRole,
+      addUser: api.addUser,
+      listUsers: api.listUsers,
+      deleteUser: api.deleteUser,
+    },
   }
 }

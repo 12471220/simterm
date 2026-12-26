@@ -1,5 +1,5 @@
 import type { Command } from '../commands/types'
-import { parseAddUserName } from '../commands/parser.ts'
+import { parseUsername } from '../commands/parser.ts'
 import type { Principal, RoleAction } from './types'
 
 function formatPrincipal({ id, roles }: Principal) {
@@ -15,12 +15,12 @@ const whoami: Command = {
   },
 }
 
-const adduser: Command = {
-  name: 'adduser',
-  description: 'Create an account with no roles: adduser <username>',
+const useradd: Command = {
+  name: 'useradd',
+  description: 'Create an account with no roles: useradd <username>',
   async execute({ raw, io, session, readPassword, signal }) {
-    const username = parseAddUserName(raw)
-    if (!username) throw new Error('Usage: adduser <username>')
+    const username = parseUsername(raw)
+    if (!username) throw new Error('Usage: useradd <username>')
     if (username.toLowerCase() === 'guest') throw new Error('Guest is reserved.')
     if (!session?.addUser || !readPassword) throw new Error('User creation unavailable.')
     if (signal.aborted) return
@@ -35,15 +35,31 @@ const adduser: Command = {
   },
 }
 
-const listuser: Command = {
-  name: 'listuser',
+const userlist: Command = {
+  name: 'userlist',
   description: 'List registered users and their roles (admin)',
   permissions: ['admin'],
   async execute({ args, io, session, signal }) {
-    if (args.length) throw new Error('Usage: listuser')
+    if (args.length) throw new Error('Usage: userlist')
     if (!session?.listUsers) throw new Error('User listing unavailable.')
     const users = await session.listUsers(signal)
     io.write(users.length ? users.map(formatPrincipal).join('\n') + '\n' : 'No users.\n')
+  },
+}
+
+const userdel: Command = {
+  name: 'userdel',
+  description: 'Delete another account and end its sessions: userdel <username> (admin)',
+  permissions: ['admin'],
+  async execute({ raw, io, principal, session, signal }) {
+    const username = parseUsername(raw)
+    if (!username) throw new Error('Usage: userdel <username>')
+    if (username.toLowerCase() === 'guest') throw new Error('Guest is reserved.')
+    if (username === principal.id) throw new Error('You cannot delete your own account.')
+    if (!session?.deleteUser) throw new Error('User deletion unavailable.')
+    if (signal.aborted) return
+    await session.deleteUser(username, signal)
+    io.write(`Deleted user ${username}.\n`)
   },
 }
 
@@ -81,5 +97,5 @@ export const logout: Command = {
 }
 
 export const accountCommands: Command[] = [
-  whoami, adduser, listuser, roleCommand('grant'), roleCommand('revoke'),
+  whoami, useradd, userlist, userdel, roleCommand('grant'), roleCommand('revoke'),
 ]

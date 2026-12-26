@@ -11,6 +11,7 @@ function userError(error: unknown): never {
     switch (error.response?.status) {
       case 401: throw new Error('Session expired. Sign in again.')
       case 403: throw new Error('Access denied.')
+      case 404: throw new Error('User not found.')
       case 409: throw new Error('Username already exists.')
       case 422: throw new Error('Invalid username or password.')
     }
@@ -56,6 +57,12 @@ export const authApi = {
 
   listUsers(signal: AbortSignal) {
     return request<Principal[]>({ method: 'GET', url: endpoints.users, signal }).catch(userError)
+  },
+
+  deleteUser(username: string, signal: AbortSignal) {
+    return request<void>({
+      method: 'DELETE', url: endpoints.users, params: { username }, signal,
+    }).catch(userError)
   },
 
   async changeRole(action: RoleAction, username: string, role: string, signal: AbortSignal) {

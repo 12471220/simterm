@@ -37,8 +37,9 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 | --- | --- |
 | `help` | Show only the commands available to the current account and their usage |
 | `whoami` | Refresh and show the username and roles, e.g. `bob, [admin, uploader]`. If there are no roles, show only the username |
-| `adduser alice` | Create an account without roles. Available to everyone, including guests |
-| `listuser` | List all registered accounts and roles in username order (admin only) |
+| `useradd alice` | Create an account without roles. Available to everyone, including guests |
+| `userlist` | List active accounts and roles in username order (admin only) |
+| `userdel alice` | Delete another account and revoke all its sessions (admin only) |
 | `grant alice downloader` | Assign the download role and show the account’s updated roles (admin only) |
 | `revoke alice downloader` | Remove the download role and keep the others (admin only) |
 | `echo hello world` | Print arguments one word at a time |
@@ -54,7 +55,9 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 
 Press `Ctrl+C` to interrupt a running command. Double-click the terminal to focus the input field again.
 
-`adduser` takes only a username and echoes the full command. **Both password prompts show plain text as you type.** Submitting or pressing `Ctrl+C` clears the input without adding the password to terminal history. Login passwords remain hidden. Usernames are case-sensitive after trimming surrounding whitespace. Duplicate requests leave the existing account intact. The name `guest` is reserved. Registration keeps your current identity. Run `logout` to sign in with the new account. Admins can assign roles with `grant`.
+`useradd` takes only a username and echoes the full command. **Both password prompts show plain text as you type.** Submitting or pressing `Ctrl+C` clears the input without adding the password to terminal history. Login passwords remain hidden. Usernames are case-sensitive after trimming surrounding whitespace. Duplicate requests leave the existing account intact. The name `guest` is reserved. Registration keeps your current identity. Run `logout` to sign in with the new account. Admins can assign roles with `grant`.
+
+`userdel "Alice Chen"` immediately removes the account’s credentials and role grants. The username stays reserved. Uploaded files and audit records remain available. Admins cannot delete their own accounts. With `useradd` and `userdel`, double any quotation marks inside a quoted username, as in `userdel "Li ""Kai"""`.
 
 At login and session recovery, the terminal registers only commands allowed by the account’s combined roles. Unregistered commands return `command not found`. The server applies permission changes on the next request. Run `whoami` to refresh the command list, then `help` to view it. Use double quotes around usernames or role names containing spaces.
 
