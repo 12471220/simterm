@@ -152,15 +152,15 @@ const download: Command = {
 }
 
 const fileLock: Command = {
-  name: 'file-lock',
-  description: 'Lock or unlock a file: file-lock [--unlock] <name> or --id <id> (admin)',
+  name: 'filelock',
+  description: 'Lock or unlock a file: filelock [--unlock] <name> or --id <id> (admin)',
   permissions: admins,
   async execute({ raw, args, io, files, signal }) {
     const service = fileService(files)
     const unlock = args[0] === '--unlock'
     const target = raw.trim().slice(fileLock.name.length).trim()
     const id = await resolveFileId(
-      unlock ? 'file-lock --unlock' : fileLock.name,
+      unlock ? `${fileLock.name} --unlock` : fileLock.name,
       unlock ? target.slice('--unlock'.length).trim() : target,
       service,
       signal,

@@ -30,7 +30,7 @@ test('registry and help contain exactly the commands granted to the current role
     [['uploader'], ['upload']],
     [['downloader'], ['download']],
     [['downloader', 'uploader'], ['download', 'upload']],
-    [['downloader', 'admin'], ['upload', 'download', 'file-lock', 'rm', 'grant', 'revoke', 'listuser']],
+    [['downloader', 'admin'], ['upload', 'download', 'filelock', 'rm', 'grant', 'revoke', 'listuser']],
   ]
   for (const [roles, extra] of cases) {
     const { registry, run, output } = terminal(roles)

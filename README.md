@@ -46,8 +46,8 @@ pnpm dev
 | `upload` | 打开本地文件选择器，支持多选。取消选择不会发起上传 |
 | `ls` | 按 ID 倒序列出全部未删除文件，依次显示 ID、原文件名、锁定状态、上传时间（`UPDATED (UTC+8)`）和上传者 |
 | `download "notes 1.txt"` 或 `download --id 17` | 通过浏览器按原文件名下载 |
-| `file-lock "notes 1.txt"` 或 `file-lock --id 17` | 锁定文件，禁止下载和删除 |
-| `file-lock --unlock "notes 1.txt"` 或 `file-lock --unlock --id 17` | 解锁文件 |
+| `filelock "notes 1.txt"` 或 `filelock --id 17` | 锁定文件，禁止下载和删除 |
+| `filelock --unlock "notes 1.txt"` 或 `filelock --unlock --id 17` | 解锁文件 |
 | `rm "notes 1.txt"` | 按原文件名精确匹配并删除一个文件 |
 | `rm --id 17` | 按 `ls` 显示的 ID 删除一个文件，重名时用此方式指定 |
 | `logout` | 退出当前身份，返回登录提示 |
@@ -58,7 +58,7 @@ pnpm dev
 
 登录或恢复会话时，终端只注册当前角色可执行的命令。多个角色的权限可以叠加。输入未注册的命令会提示 `command not found`。管理员修改授权后，服务端在下一次请求时按新权限校验。已登录的用户运行 `whoami` 即可更新命令列表，再用 `help` 查看。用户名或角色名包含空格时请使用双引号。
 
-`download`、`file-lock` 和 `rm` 都精确匹配文件名。遇到同名文件时，先用 `ls` 查看 ID，再用 `--id` 指定文件。新文件默认未锁定。只有 `admin` 可以加锁和解锁，锁定后管理员也必须先解锁才能下载或删除。
+`download`、`filelock` 和 `rm` 都精确匹配文件名。遇到同名文件时，先用 `ls` 查看 ID，再用 `--id` 指定文件。新文件默认未锁定。只有 `admin` 可以加锁和解锁，锁定后管理员也必须先解锁才能下载或删除。
 
 **删除立即生效。** `rm` 会删除服务器上的文件内容，数据库保留操作记录，无法用这些记录还原文件。
 

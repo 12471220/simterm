@@ -46,8 +46,8 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 | `upload` | Open the local file picker to select one or more files. Cancel to skip the upload |
 | `ls` | List all undeleted files in descending ID order, including size in bytes, uploader, UTC timestamp, lock status (`LOCKED`), and original filename |
 | `download "notes 1.txt"` or `download --id 17` | Download the file through the browser using its original filename |
-| `file-lock "notes 1.txt"` or `file-lock --id 17` | Lock a file to block downloads and deletion |
-| `file-lock --unlock "notes 1.txt"` or `file-lock --unlock --id 17` | Unlock a file |
+| `filelock "notes 1.txt"` or `filelock --id 17` | Lock a file to block downloads and deletion |
+| `filelock --unlock "notes 1.txt"` or `filelock --unlock --id 17` | Unlock a file |
 | `rm "notes 1.txt"` | Delete one file by matching its original filename exactly |
 | `rm --id 17` | Delete a file by the ID shown by `ls`. Use this when multiple files share a name |
 | `logout` | Log out and return to the login prompt |
@@ -58,7 +58,7 @@ Press `Ctrl+C` to interrupt a running command. Double-click the terminal to focu
 
 At login and session recovery, the terminal registers only commands allowed by the account’s combined roles. Unregistered commands return `command not found`. The server applies permission changes on the next request. Run `whoami` to refresh the command list, then `help` to view it. Use double quotes around usernames or role names containing spaces.
 
-`download`, `file-lock`, and `rm` match filenames exactly. If multiple files share a name, use `ls` to find the ID and specify it with `--id`. New files start unlocked. Only users with the `admin` role can lock and unlock files. Even admins must unlock a locked file before downloading or deleting it.
+`download`, `filelock`, and `rm` match filenames exactly. If multiple files share a name, use `ls` to find the ID and specify it with `--id`. New files start unlocked. Only users with the `admin` role can lock and unlock files. Even admins must unlock a locked file before downloading or deleting it.
 
 **Deletion takes effect immediately.** `rm` deletes the file contents from the server. The database retains an audit record that cannot restore the file.
 

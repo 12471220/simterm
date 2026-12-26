@@ -156,13 +156,13 @@ test('guest, user and uploader have no download, lock or remove commands', async
   for (const role of ['guest', 'user', 'uploader']) {
     const { run, output, downloads, locks, removed } = terminal(role)
     await run('download --id 17')
-    await run('file-lock --id 17')
-    await run('file-lock --unlock --id 17')
+    await run('filelock --id 17')
+    await run('filelock --unlock --id 17')
     await run('rm notes 1.txt')
     assert.deepEqual(output, [
       'download: command not found',
-      'file-lock: command not found',
-      'file-lock: command not found',
+      'filelock: command not found',
+      'filelock: command not found',
       'rm: command not found',
     ])
     assert.deepEqual([downloads, locks, removed], [[], [], []])
@@ -212,15 +212,15 @@ test('ls shows locks, name lookup blocks locked downloads and deletion, and unlo
   await run('rm notes 1.txt')
   assert.deepEqual(output.slice(1), ['File is locked', 'File is locked'])
   assert.deepEqual([downloads, removed], [[], []])
-  await run('file-lock --unlock "notes 1.txt"')
-  await run('file-lock --id 17')
-  await run('file-lock --unlock --id 17')
-  await run("file-lock 'notes 1.txt'")
+  await run('filelock --unlock "notes 1.txt"')
+  await run('filelock --id 17')
+  await run('filelock --unlock --id 17')
+  await run("filelock 'notes 1.txt'")
   assert.deepEqual(locks, [[17, false], [17, true], [17, false], [17, true]])
 })
 
 test('ambiguous names, missing files and invalid selectors never download or change locks', async () => {
-  for (const command of ['download', 'file-lock', 'file-lock --unlock']) {
+  for (const command of ['download', 'filelock', 'filelock --unlock']) {
     const { run, output, downloads, locks } = terminal('admin', [entry, { ...entry, id: 18 }])
     await run(`${command} notes 1.txt`)
     assert.ok(output[0].includes(`multiple matches. Use ${command} --id`))
@@ -250,7 +250,7 @@ test('download errors and cancellation never trigger a browser save', async () =
 })
 
 test('interrupting name resolution skips the download or lock request', async () => {
-  for (const command of ['download', 'file-lock', 'file-lock --unlock']) {
+  for (const command of ['download', 'filelock', 'filelock --unlock']) {
     const { run, files, downloads, locks, output, controller } = terminal('admin')
     files.listFiles = async () => {
       controller.abort()
