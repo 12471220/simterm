@@ -27,15 +27,17 @@ pnpm dev
 ### 登录和会话
 
 - **访客**在用户名提示处直接回车，看到 `Log in as guest? [Y/n]` 后再次回车或输入 `y` 确认。输入 `n` 会回到用户名提示。访客刷新页面后需要重新登录。
-- **普通账号**依次输入用户名和密码。首次使用可在后端目录运行 `uv run python -m app.create_user alice --role uploader`，按提示设置密码。
+- **普通账号**依次输入用户名和密码。在后端目录运行 `uv run python -m app.create_user alice` 可创建无角色账号。建号时可重复指定角色，例如 `uv run python -m app.create_user bob --role admin --role uploader`。
 - **恢复会话**时，浏览器自动携带 HttpOnly Cookie，前端通过 `GET /api/me` 读取身份。普通会话从登录起有效 7 天。`logout` 撤销当前会话，并通知支持 BroadcastChannel 的同源标签页退出。
 
 ### 命令
 
 | 命令 | 行为 |
 | --- | --- |
-| `help` | 显示内置命令及其用法 |
-| `whoami` | 显示用户名和角色，如 `alice, [uploader]`。角色为空时只显示用户名 |
+| `help` | 仅显示当前账号可用的命令及其用法 |
+| `whoami` | 刷新并显示用户名和角色，如 `bob, [admin, uploader]`。角色为空时只显示用户名 |
+| `grant alice downloader` | 授予下载角色并显示目标账号的最新角色，仅管理员可用 |
+| `revoke alice downloader` | 撤销下载角色，保留其他角色，仅管理员可用 |
 | `echo hello world` | 逐词输出参数 |
 | `clear` | 清空终端输出 |
 | `upload` | 打开本地文件选择器，支持多选。取消选择不会发起上传 |
@@ -49,15 +51,18 @@ pnpm dev
 
 按 `Ctrl+C` 可以中断正在运行的命令。双击终端区域可重新聚焦输入框。
 
+登录或恢复会话时，终端只注册当前角色可执行的命令。多个角色的权限可以叠加。输入未注册的命令会提示 `command not found`。管理员修改授权后，服务端在下一次请求时按新权限校验。已登录的用户运行 `whoami` 即可更新命令列表，再用 `help` 查看。用户名或角色名包含空格时请使用双引号。
+
 `download`、`file-lock` 和 `rm` 都精确匹配文件名。遇到同名文件时，先用 `ls` 查看 ID，再用 `--id` 指定文件。新文件默认未锁定。只有 `admin` 可以加锁和解锁，锁定后管理员也必须先解锁才能下载或删除。
 
 **删除立即生效。** `rm` 会删除服务器上的文件内容，数据库保留操作记录，无法用这些记录还原文件。
 
-| 角色 | 查看列表 | 上传 | 下载和删除 |
-| --- | --- | --- | --- |
-| `guest`、`user` | 全部 | 无 | 无 |
-| `uploader` | 全部 | 允许 | 无 |
-| `admin` | 全部 | 允许 | 仅未锁定的文件 |
+| 角色 | 查看列表 | 上传 | 下载 | 删除 |
+| --- | --- | --- | --- | --- |
+| `guest`、无角色账号及其他角色 | 全部 | 无 | 无 | 无 |
+| `uploader` | 全部 | 允许 | 无 | 无 |
+| `downloader` | 全部 | 无 | 仅未锁定的文件 | 无 |
+| `admin` | 全部 | 允许 | 仅未锁定的文件 | 仅未锁定的文件 |
 
 默认每批最多上传 20 个文件，合计 100 MiB。后端 `.env` 控制上传限制和存储目录。访客没有持久会话，文件列表接口允许匿名读取元数据。
 
@@ -78,7 +83,7 @@ pnpm dev
 VITE_USE_MOCK=true
 ```
 
-静态演示读取 [mock/](mock/) 中的 JSON。普通登录返回 `demo, [user]`，访客登录返回 `guest, [guest]`，`ls` 默认显示空列表。演示模式不持久化会话，也不会上传或删除文件。恢复真实接口时将开关设回 `false` 并重启。
+静态演示读取 [mock/](mock/) 中的 JSON。普通登录使用无角色账号 `demo`，访客登录返回 `guest, [guest]`，`ls` 默认显示空列表。演示模式不持久化会话，也不会修改角色或文件。恢复真实接口时将开关设回 `false` 并重启。
 
 如果后端改用 8001 端口，在 `.env.local` 设置 `API_PROXY_TARGET=http://127.0.0.1:8001`。如果 Vite 换了端口，在后端 `SIMTERM_CORS_ORIGINS` 中加入实际的浏览器来源。部署 `dist/` 时，由站点服务器将 `/api` 转发给 FastAPI，或在构建前设置完整的 `VITE_API_BASE_URL`。
 
@@ -86,7 +91,7 @@ VITE_USE_MOCK=true
 
 | 命令 | 用途 |
 | --- | --- |
-| `node --test tests/*.test.ts` | 运行登录状态、登出和文件命令的自动化测试 |
+| `node --test tests/*.test.ts` | 运行登录状态、登出、角色和文件命令的自动化测试 |
 | `pnpm lint` | 对整个项目运行 ESLint |
 | `pnpm build` | 运行 TypeScript 检查并构建到 `dist/` |
 | `pnpm preview` | 本地预览上一次构建 |

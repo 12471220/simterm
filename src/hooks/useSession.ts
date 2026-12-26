@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '@/api'
-import type { Principal } from '../lib/terminal/types'
+import type { Principal, RoleAction } from '../lib/terminal/types'
 
 export function useSession() {
   // undefined 表示正在检查 Cookie，null 表示需要登录。
@@ -40,5 +40,21 @@ export function useSession() {
     setPrincipal(null)
   }
 
-  return { principal, signIn: setPrincipal, session: { logout: signOut } }
+  async function refresh(signal: AbortSignal) {
+    const latest = await api.getCurrentUser(signal)
+    if (latest && !signal.aborted) {
+      setPrincipal(current => current && current.id !== 'guest' ? latest : current)
+    }
+    return latest
+  }
+
+  async function changeRole(action: RoleAction, username: string, role: string, signal: AbortSignal) {
+    const updated = await api.changeRole(action, username, role, signal)
+    if (!signal.aborted) {
+      setPrincipal(current => current?.id === updated.id ? updated : current)
+    }
+    return updated
+  }
+
+  return { principal, signIn: setPrincipal, session: { logout: signOut, refresh, changeRole } }
 }

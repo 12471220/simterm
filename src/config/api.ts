@@ -6,6 +6,8 @@ export const endpoints = {
   guestLogin: '/login/guest',
   me: '/me',
   logout: '/logout',
+  grant: '/roles/grant',
+  revoke: '/roles/revoke',
   files: '/files',
   downloadFile: (id: number) => `/files/${id}/download`,
   fileLock: (id: number) => `/files/${id}/lock`,

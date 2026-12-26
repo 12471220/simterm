@@ -25,8 +25,12 @@ export type Principal = {
   roles: string[]
 }
 
+export type RoleAction = 'grant' | 'revoke'
+
 export type SessionActions = {
   logout(): Promise<void>
+  refresh?(signal: AbortSignal): Promise<Principal | null>
+  changeRole?(action: RoleAction, username: string, role: string, signal: AbortSignal): Promise<Principal>
 }
 
 export type UploadedFile = {

@@ -32,9 +32,10 @@ function terminal(role: string, entries: UploadedFile[] = [entry]) {
     },
     removeFile: async (id) => { removed.push(id) },
   }
+  const principal = { id: role === 'guest' ? 'guest' : 'alice', roles: [role] }
+  const registry = createRegistry(principal)
   const run = (raw: string) => executeCommand({
-    raw, files, registry: createRegistry(), signal: controller.signal,
-    principal: { id: role === 'guest' ? 'guest' : 'alice', roles: [role] },
+    raw, files, registry, signal: controller.signal, principal,
     policy: rolePolicy,
     io: {
       write(text, kind) {
@@ -56,13 +57,13 @@ test('guest can list metadata including other users, with a clear empty state', 
 })
 
 test('read-only roles cannot open the picker or remove a file', async () => {
-  for (const role of ['guest', 'user']) {
+  for (const role of ['guest', 'user', 'downloader']) {
     const { files, run, removed, output } = terminal(role)
     files.pickFiles = async () => { throw new Error('picker opened') }
     await run('upload')
     await run('rm --id 17')
     assert.deepEqual(removed, [])
-    assert.deepEqual(output, ['upload: permission denied', 'rm: permission denied'])
+    assert.deepEqual(output, ['upload: command not found', 'rm: command not found'])
   }
 })
 
@@ -131,7 +132,7 @@ test('rm reports server authorization errors and skips deletion after interrupti
   assert.equal(called, false)
 })
 
-test('only admins can download, lock, unlock or delete, even for own files', async () => {
+test('guest, user and uploader have no download, lock or remove commands', async () => {
   for (const role of ['guest', 'user', 'uploader']) {
     const { run, output, downloads, locks, removed } = terminal(role)
     await run('download --id 17')
@@ -139,17 +140,17 @@ test('only admins can download, lock, unlock or delete, even for own files', asy
     await run('file-lock --unlock --id 17')
     await run('rm notes 1.txt')
     assert.deepEqual(output, [
-      'download: permission denied',
-      'file-lock: permission denied',
-      'file-lock: permission denied',
-      'rm: permission denied',
+      'download: command not found',
+      'file-lock: command not found',
+      'file-lock: command not found',
+      'rm: command not found',
     ])
     assert.deepEqual([downloads, locks, removed], [[], [], []])
   }
 })
 
-test('download accepts exact names and IDs and saves the file returned by the server', async () => {
-  const { run, downloads, saved, files } = terminal('admin')
+test('downloader can download by exact name and ID and save the server file', async () => {
+  const { run, downloads, saved, files } = terminal('downloader')
   await run('download "notes 1.txt"')
   files.listFiles = async () => { throw new Error('unexpected lookup') }
   await run('download --id 18')

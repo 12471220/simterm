@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useState } from 'react'
+import { useMemo, useReducer } from 'react'
 import type { PropsWithChildren } from 'react'
 import type { Principal, SessionActions } from '../lib/terminal/types'
 import type { AccessPolicy } from '../lib/terminal/policy'
@@ -25,8 +25,10 @@ export function TerminalProvider({
   // dispatch: input action to terminalReducer
   // terminalReducer: accept dispatch's action, hold state
   const [state, dispatch] = useReducer(terminalReducer, initialTerminalState)
-  const [fallbackRegistry] = useState(createRegistry)
-  const registry = externalRegistry ?? fallbackRegistry
+  const registry = useMemo(
+    () => externalRegistry ?? createRegistry(principal, policy),
+    [externalRegistry, principal, policy],
+  )
 
   // 使用useMemo管理value
   const value = useMemo(

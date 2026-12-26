@@ -27,15 +27,17 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 ### Login and sessions
 
 - **Guest access** — Press Enter at the username prompt. When you see `Log in as guest? [Y/n]`, press Enter again or type `y` to confirm. Type `n` to return to the username prompt. Guests must log in again after refreshing the page.
-- **Account login** — Enter your username and password. To create your first account, run `uv run python -m app.create_user alice --role uploader` in the backend directory and follow the prompts to set a password.
+- **Account login** — Enter your username and password. Run `uv run python -m app.create_user alice` in the backend directory to create an account with no roles. You can assign multiple roles at creation, e.g. `uv run python -m app.create_user bob --role admin --role uploader`.
 - **Session recovery** — The frontend calls `GET /api/me` to retrieve your identity. The browser automatically sends the HttpOnly cookie. Account sessions last 7 days from login. `logout` revokes the current session and signals other same-origin tabs to log out in browsers that support BroadcastChannel.
 
 ### Commands
 
 | Command | Action |
 | --- | --- |
-| `help` | Show built-in commands and their usage |
-| `whoami` | Show the username and roles, e.g. `alice, [uploader]`. If there are no roles, show only the username |
+| `help` | Show only the commands available to the current account and their usage |
+| `whoami` | Refresh and show the username and roles, e.g. `bob, [admin, uploader]`. If there are no roles, show only the username |
+| `grant alice downloader` | Assign the download role and show the account’s updated roles (admin only) |
+| `revoke alice downloader` | Remove the download role and keep the others (admin only) |
 | `echo hello world` | Print arguments one word at a time |
 | `clear` | Clear terminal output |
 | `upload` | Open the local file picker to select one or more files. Cancel to skip the upload |
@@ -49,15 +51,18 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 
 Press `Ctrl+C` to interrupt a running command. Double-click the terminal to focus the input field again.
 
+At login and session recovery, the terminal registers only commands allowed by the account’s combined roles. Unregistered commands return `command not found`. The server applies permission changes on the next request. Run `whoami` to refresh the command list, then `help` to view it. Use double quotes around usernames or role names containing spaces.
+
 `download`, `file-lock`, and `rm` match filenames exactly. If multiple files share a name, use `ls` to find the ID and specify it with `--id`. New files start unlocked. Only users with the `admin` role can lock and unlock files. Even admins must unlock a locked file before downloading or deleting it.
 
 **Deletion takes effect immediately.** `rm` deletes the file contents from the server. The database retains an audit record that cannot restore the file.
 
-| Role | List files | Upload | Download and delete |
-| --- | --- | --- | --- |
-| `guest`, `user` | All | No | None |
-| `uploader` | All | Yes | None |
-| `admin` | All | Yes | Unlocked files only |
+| Role | List files | Upload | Download | Delete |
+| --- | --- | --- | --- | --- |
+| `guest`, accounts without roles, and other roles | All | No | No | No |
+| `uploader` | All | Yes | No | No |
+| `downloader` | All | No | Unlocked files only | No |
+| `admin` | All | Yes | Unlocked files only | Unlocked files only |
 
 The default limits are 20 files and 100 MiB total per batch. Configure upload limits and the storage directory in the backend’s `.env`. Guest sessions do not persist. The file listing endpoint allows anonymous access to metadata.
 
@@ -78,7 +83,7 @@ To run the frontend on its own, add this line to `.env.local`.
 VITE_USE_MOCK=true
 ```
 
-The static demo reads JSON from [mock/](mock/). Account login returns `demo, [user]`, guest login returns `guest, [guest]`, and `ls` shows an empty list by default. Demo mode does not persist sessions, upload files, or delete files. To reconnect to the backend, set the flag back to `false` and restart Vite.
+The static demo reads JSON from [mock/](mock/). Account login uses `demo` with no roles, guest login returns `guest, [guest]`, and `ls` shows an empty list by default. Demo mode does not persist sessions or modify roles or files. To reconnect to the backend, set the flag back to `false` and restart Vite.
 
 If the backend runs on port 8001, set `API_PROXY_TARGET=http://127.0.0.1:8001` in `.env.local`. If Vite changes ports, add the actual browser origin to the backend’s `SIMTERM_CORS_ORIGINS`. When deploying `dist/`, configure the web server to forward `/api` to FastAPI or set `VITE_API_BASE_URL` to the full API URL before building.
 
@@ -86,7 +91,7 @@ If the backend runs on port 8001, set `API_PROXY_TARGET=http://127.0.0.1:8001` i
 
 | Command | Purpose |
 | --- | --- |
-| `node --test tests/*.test.ts` | Run automated tests for login state, logout, and file commands |
+| `node --test tests/*.test.ts` | Run automated tests for login state, logout, role commands, and file commands |
 | `pnpm lint` | Run ESLint across the project |
 | `pnpm build` | Run TypeScript checks and build into `dist/` |
 | `pnpm preview` | Preview the latest build locally |

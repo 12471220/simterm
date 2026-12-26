@@ -5,6 +5,10 @@ export type AccessPolicy = {
   canSee(principal: Principal, command: Command): boolean
 }
 
+export function isAvailable(policy: AccessPolicy, principal: Principal, command: Command) {
+  return policy.canSee(principal, command) && policy.canExecute(principal, command)
+}
+
 export const allowAllPolicy: AccessPolicy = {
   canExecute: () => true,
   canSee: () => true,

@@ -88,8 +88,8 @@ async function resolveFileId(
 
 const download: Command = {
   name: 'download',
-  description: 'Download an unlocked file: download <name> or download --id <id> (admin)',
-  permissions: admins,
+  description: 'Download an unlocked file: download <name> or download --id <id> (downloader or admin)',
+  permissions: ['downloader', 'admin'],
   async execute({ raw, io, files, signal }) {
     const service = fileService(files)
     const target = raw.trim().slice(download.name.length).trim()

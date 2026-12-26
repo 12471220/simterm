@@ -1,5 +1,6 @@
-import type { Command } from './types'
+import type { Command, Principal, RoleAction } from './types'
 import { fileCommands } from './fileCommands.ts'
+import { isAvailable } from './policy.ts'
 
 function sleep(ms: number, signal: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
@@ -23,7 +24,7 @@ const help: Command = {
   name: 'help',
   description: 'List available commands',
   execute({ io, registry, policy, principal }) {
-    const commands = registry.list().filter((command) => policy.canSee(principal, command))
+    const commands = registry.list().filter((command) => isAvailable(policy, principal, command))
     if (commands.length === 0) {
       io.write('No commands available', 'system')
       return
@@ -60,14 +61,34 @@ const echo: Command = {
   },
 }
 
+function formatPrincipal({ id, roles }: Principal) {
+  return roles.length ? `${id}, [${roles.join(', ')}]` : id
+}
+
 const whoami: Command = {
   name: 'whoami',
-  description: 'Show the current username and groups',
-  execute({ io, principal }) {
-    const { id, roles } = principal
-    const groups = roles.length ? `, [${roles.join(', ')}]` : ''
-    io.write(`${id}${groups}\n`, 'stdout')
+  description: 'Refresh and show the current username and roles',
+  async execute({ io, principal, session, signal }) {
+    const latest = principal.id === 'guest' ? principal : await session?.refresh?.(signal)
+    io.write(`${formatPrincipal(latest ?? principal)}\n`)
   },
+}
+
+function roleCommand(action: RoleAction): Command {
+  return {
+    name: action,
+    description: `${action} <username> <role> (admin)`,
+    permissions: ['admin'],
+    async execute({ raw, io, session, signal }) {
+      const target = raw.trim().slice(action.length).trim()
+      const match = /^(?:"([^"]+)"|([^"\s]+))\s+(?:"([^"]+)"|([^"\s]+))$/.exec(target)
+      if (!match) throw new Error(`Usage: ${action} <username> <role>`)
+      if (!session?.changeRole) throw new Error('Role management unavailable.')
+      if (signal.aborted) return
+      const updated = await session.changeRole(action, match[1] ?? match[2], match[3] ?? match[4], signal)
+      io.write(`${formatPrincipal(updated)}\n`)
+    },
+  }
 }
 
 const logout: Command = {
@@ -86,4 +107,6 @@ const logout: Command = {
   },
 }
 
-export const builtinCommands: Command[] = [help, clear, echo, whoami, ...fileCommands, logout]
+export const builtinCommands: Command[] = [
+  help, clear, echo, whoami, roleCommand('grant'), roleCommand('revoke'), ...fileCommands, logout,
+]
