@@ -7,12 +7,12 @@ test('the welcome message separates login details from the greeting and help hin
     id: 'Alice Chen',
     roles: [],
     currentIp: '2001:db8::1',
-    lastLogin: { at: 1735689600, ip: '192.0.2.1' },
+    lastLogin: { at: Date.parse('2026-12-27T01:09:38+08:00') / 1000, ip: '192.0.2.1' },
   })
   assert.equal(welcome, [
     'Welcome to SimTerm, Alice Chen!',
     '',
-    'Last login: 2025-01-01 08:00:00 (UTC+8) from 192.0.2.1',
+    'Last login: Sun Dec 27 01:09:38 2026 from 192.0.2.1',
     'Current IP: 2001:db8::1',
     '',
     'Type `help` to get started.',
@@ -32,5 +32,5 @@ test('missing IPs and externally supplied identities leave no placeholders or em
   assert.equal(formatWelcome(principal), 'Welcome to SimTerm, demo!\n\nType `help` to get started.')
   assert.equal(formatWelcome({ ...principal, lastLogin: { at: Number.MAX_SAFE_INTEGER } }), formatWelcome(principal))
   assert.equal(formatWelcome({ ...principal, lastLogin: { at: 1735689600 } }),
-    'Welcome to SimTerm, demo!\n\nLast login: 2025-01-01 08:00:00 (UTC+8)\n\nType `help` to get started.')
+    'Welcome to SimTerm, demo!\n\nLast login: Wed Jan  1 08:00:00 2025\n\nType `help` to get started.')
 })
