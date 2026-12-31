@@ -51,7 +51,7 @@ function terminal(role: string, entries: UploadedFile[] = [entry], writeTable?: 
 test('guest can list metadata including other users, with a clear empty state', async () => {
   const guest = terminal('guest')
   await guest.run('ls')
-  assert.match(guest.output.join(''), /ID\s+NAME\s+LOCKED\s+UPDATED \(UTC\+8\)\s+UPLOADER\n17\s+notes 1\.txt\s+no\s+2025-01-01 08:00:00\s+alice/)
+  assert.match(guest.output.join(''), /ID\s+NAME\s+LOCKED\s+SIZE\s+UPLOAD TIME \(UTC\+8\)\s+UPLOADER\n17\s+notes 1\.txt\s+no\s+3 B\s+2025-01-01 08:00:00\s+alice/)
   const empty = terminal('guest', [])
   await empty.run('ls')
   assert.deepEqual(empty.output, ['No files.\n'])
@@ -205,9 +205,9 @@ test('download reports bytes with or without a total before saving the server fi
 })
 
 test('ls shows locks, name lookup blocks locked downloads and deletion, and unlock is explicit', async () => {
-  const { run, locks, downloads, removed, output } = terminal('admin', [{ ...entry, is_lock: true }])
+  const { run, locks, downloads, removed, output } = terminal('admin', [{ ...entry, size: 1536, is_lock: true }])
   await run('ls')
-  assert.match(output[0], /notes 1\.txt\s+yes\s+2025-01-01 08:00:00\s+alice/)
+  assert.match(output[0], /notes 1\.txt\s+yes\s+1\.5 KiB\s+2025-01-01 08:00:00\s+alice/)
   await run('download notes 1.txt')
   await run('rm notes 1.txt')
   assert.deepEqual(output.slice(1), ['File is locked', 'File is locked'])
@@ -275,6 +275,6 @@ test('ls limits long names and aligns the lock column for wide characters', asyn
     '👩‍💻'.repeat(7) + '…👩‍💻👩‍💻.txt', entry.name,
   ])
   for (const row of rows.slice(1)) {
-    assert.deepEqual(row.slice(2), ['no', '2025-01-01 08:00:00', 'alice'])
+    assert.deepEqual(row.slice(2), ['no', '3 B', '2025-01-01 08:00:00', 'alice'])
   }
 })

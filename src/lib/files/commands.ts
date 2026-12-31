@@ -42,11 +42,12 @@ function displayName(name: string) {
 
 function formatList(entries: UploadedFile[]) {
   return [
-    ['ID', 'NAME', 'LOCKED', 'UPDATED (UTC+8)', 'UPLOADER'],
-    ...entries.map(({ id, name, is_lock, uploaded_at, uploaded_by }) => [
+    ['ID', 'NAME', 'LOCKED', 'SIZE', 'UPLOAD_TIME (UTC+8)', 'UPLOADER'],
+    ...entries.map(({ id, name, is_lock, size, uploaded_at, uploaded_by }) => [
       String(id),
       displayName(name),
       is_lock ? 'yes' : 'no',
+      formatBytes(size),
       formatUtc8(uploaded_at),
       uploaded_by,
     ]),
