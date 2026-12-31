@@ -53,6 +53,25 @@ const userlist: Command = {
   },
 }
 
+const rolelist: Command = {
+  name: 'rolelist',
+  description: 'List role IDs, names and descriptions (admin)',
+  permissions: ['admin'],
+  async execute({ args, io, session, signal }) {
+    if (args.length) throw new Error('Usage: rolelist')
+    if (!session?.listRoles) throw new Error('Role listing unavailable.')
+    const roles = await session.listRoles(signal)
+    if (signal.aborted) return
+    if (!roles.length) return io.write('No roles.\n')
+    const rows = [
+      ['ID', 'ROLE NAME', 'DESCRIPTION'],
+      ...roles.map(({ id, name, description }) => [String(id), name, description || '-']),
+    ]
+    if (io.writeTable) io.writeTable(rows)
+    else io.write(rows.map(row => row.join('  ')).join('\n') + '\n')
+  },
+}
+
 const userdel: Command = {
   name: 'userdel',
   description: 'Delete another account: userdel <username> or userdel --id <id> (admin)',
@@ -115,5 +134,5 @@ export const logout: Command = {
 }
 
 export const accountCommands: Command[] = [
-  whoami, useradd, userlist, userdel, roleCommand('grant'), roleCommand('revoke'),
+  whoami, useradd, userlist, userdel, rolelist, roleCommand('grant'), roleCommand('revoke'),
 ]

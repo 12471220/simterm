@@ -31,7 +31,7 @@ test('registry and help contain exactly the commands granted to the current role
     [['downloader'], ['download']],
     [['downloader', 'uploader'], ['download', 'upload']],
     [['downloader', 'admin'], [
-      'upload', 'download', 'filelock', 'rm', 'grant', 'revoke', 'userlist', 'userdel',
+      'upload', 'download', 'filelock', 'rm', 'grant', 'revoke', 'userlist', 'userdel', 'rolelist',
     ]],
   ]
   for (const [roles, extra] of cases) {

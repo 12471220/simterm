@@ -8,6 +8,12 @@ export type Principal = {
 
 export type RoleAction = 'grant' | 'revoke'
 
+export type RoleInfo = {
+  id: number
+  name: string
+  description: string
+}
+
 export type UserInfo = {
   id: number
   username: string
@@ -18,6 +24,7 @@ export type SessionActions = {
   logout(): Promise<void>
   refresh?(signal: AbortSignal): Promise<Principal | null>
   addUser?(username: string, password: string, signal: AbortSignal): Promise<Principal>
+  listRoles?(signal: AbortSignal): Promise<RoleInfo[]>
   listUsers?(signal: AbortSignal): Promise<UserInfo[]>
   deleteUser?(target: string | number, signal: AbortSignal): Promise<void>
   changeRole?(action: RoleAction, username: string, role: string, signal: AbortSignal): Promise<Principal>

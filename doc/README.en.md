@@ -40,6 +40,7 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 | `whoami` | Refresh and show the username and roles, e.g. `bob, [admin, uploader]`. If there are no roles, show only the username |
 | `useradd alice` | Create an account without roles. Available to everyone, including guests |
 | `userlist` | Show `ID`, `USERNAME` and `ROLES` in username order (admin only) |
+| `rolelist` | Show role IDs, names and descriptions in ID order (admin only). Empty descriptions appear as `-`. |
 | `userdel alice` or `userdel --id 17` | Delete another account by username or account ID and revoke all its sessions (admin only) |
 | `grant alice downloader` | Assign the download role and show the account’s updated roles (admin only) |
 | `revoke alice downloader` | Remove the download role and keep the others (admin only) |

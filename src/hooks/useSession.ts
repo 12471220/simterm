@@ -64,6 +64,7 @@ export function useSession() {
       refresh,
       changeRole,
       addUser: api.addUser,
+      listRoles: api.listRoles,
       listUsers: api.listUsers,
       deleteUser: api.deleteUser,
     },

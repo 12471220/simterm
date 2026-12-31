@@ -40,6 +40,7 @@ pnpm dev
 | `whoami` | 刷新并显示用户名和角色，如 `bob, [admin, uploader]`。角色为空时只显示用户名 |
 | `useradd alice` | 创建无角色账号，所有用户（包括访客）均可使用 |
 | `userlist` | 按用户名排序，显示账号编号（`ID`）、用户名（`USERNAME`）和角色（`ROLES`），仅管理员可用 |
+| `rolelist` | 按 ID 升序显示角色编号、名称和描述，空描述显示为 `-`，仅管理员可用 |
 | `userdel alice` 或 `userdel --id 17` | 按用户名或账号 ID 删除其他账号并撤销其全部会话，仅管理员可用 |
 | `grant alice downloader` | 授予下载角色并显示目标账号的最新角色，仅管理员可用 |
 | `revoke alice downloader` | 撤销下载角色，保留其他角色，仅管理员可用 |

@@ -177,3 +177,31 @@ test('interruption during submission suppresses the completion message', async (
   await run('useradd alice', ['example', 'example'])
   assert.deepEqual(output, ['useradd alice'])
 })
+
+test('rolelist renders role IDs, names and optional descriptions', async () => {
+  let rows: string[][] = []
+  const { run, session, controller, output } = terminal(['admin'], table => { rows = table })
+  session.listRoles = async signal => {
+    assert.equal(signal, controller.signal)
+    return [{ id: 42, name: 'auditor', description: 'Read reports' }, { id: 56, name: 'editor', description: '' }]
+  }
+  await run('rolelist')
+  assert.deepEqual(rows, [
+    ['ID', 'ROLE NAME', 'DESCRIPTION'], ['42', 'auditor', 'Read reports'], ['56', 'editor', '-'],
+  ])
+  await run('rolelist extra')
+  assert.equal(output.at(-1), 'Usage: rolelist')
+  session.listRoles = async () => { throw new Error('Access denied.') }
+  await run('rolelist')
+  assert.equal(output.at(-1), 'Access denied.')
+})
+
+test('rolelist stops output after cancellation', async () => {
+  const { run, session, controller, output } = terminal()
+  session.listRoles = async () => {
+    controller.abort()
+    return []
+  }
+  await run('rolelist')
+  assert.deepEqual(output, ['rolelist'])
+})

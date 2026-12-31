@@ -1,6 +1,6 @@
 import { isAxiosError, type AxiosRequestConfig } from 'axios'
 import { endpoints } from '../config/api'
-import type { Principal, RoleAction, UserInfo } from '../lib/auth/types'
+import type { Principal, RoleAction, RoleInfo, UserInfo } from '../lib/auth/types'
 import { request, requestWithResponse } from './request'
 
 type Credentials = { username: string; password: string }
@@ -64,6 +64,10 @@ export const authApi = {
     return request<Principal>({
       method: 'POST', url: endpoints.users, data: { username, password }, signal,
     }).catch(userError)
+  },
+
+  listRoles(signal: AbortSignal) {
+    return request<RoleInfo[]>({ method: 'GET', url: endpoints.roles, signal }).catch(userError)
   },
 
   listUsers(signal: AbortSignal) {
