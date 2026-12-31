@@ -47,7 +47,7 @@ Open the URL printed by Vite, usually [http://localhost:5173](http://localhost:5
 | `echo hello world` | Print arguments one word at a time |
 | `clear` | Clear terminal output |
 | `upload` | Open the local file picker to select one or more files. Cancel to skip the upload |
-| `ls` | List all undeleted files in descending ID order, including size in bytes, uploader, UTC timestamp, lock status (`LOCKED`), and original filename |
+| `ls` | List all undeleted files in descending ID order. Columns appear in this order — `ID`, `NAME`, `LOCKED`, `SIZE` (in B, KiB, or MiB), `UPLOAD_TIME (UTC+8)`, and `UPLOADER`. |
 | `download "notes 1.txt"` or `download --id 17` | Download the file through the browser using its original filename |
 | `filelock "notes 1.txt"` or `filelock --id 17` | Lock a file to block downloads and deletion |
 | `filelock --unlock "notes 1.txt"` or `filelock --unlock --id 17` | Unlock a file |
